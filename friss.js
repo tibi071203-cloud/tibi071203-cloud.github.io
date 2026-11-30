@@ -356,6 +356,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         if (!st.times.wiki || nowMs - st.times.wiki >= 6 * 3600e3 || st.times.wikiDay !== today) {
           st.times.wiki = nowMs; st.times.wikiDay = today;
           try { const r = await E5.readDays(nevnap && nevnap.days); nevnap = { days: r.days, history: r.history || (nevnap && nevnap.history) || null }; } catch (e) { logErr('Névnap: ' + e.message); }
+          if (!nevnap || !nevnap.days || !nevnap.days[E5.bpParts(new Date()).key]) st.times.wiki = nowMs - 5.5 * 3600e3;   // nem sikerült: fél óra múlva újra
         }
         // névnap-emlékeztető reggel 7:30 után
         const tk = E5.bpParts(new Date()).key, td = nevnap && nevnap.days && nevnap.days[tk];

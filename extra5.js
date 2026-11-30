@@ -43,7 +43,8 @@ async function readDays(prevDays) {
   for (const d of want) {
     const k = bpParts(d).key;
     if (days[k] && days[k].main && days[k].main.length && d !== want[0]) continue;   // a mai napot mindig frissítjük
-    try { const w = await wikiDay(d); days[k] = { main: w.main, other: w.other }; if (d === want[0]) hist = w.events; ok++; } catch (e) { err = e; }
+    try { const w = await wikiDay(d); days[k] = { main: w.main, other: w.other }; if (d === want[0]) hist = w.events; ok++; } catch (e) { err = e; if (/429/.test(e.message)) break; }
+    await new Promise((r) => setTimeout(r, 1200));   // kíméletesen, egyesével
   }
   const keep = new Set(want.map((d) => bpParts(d).key)); for (const k of Object.keys(days)) if (!keep.has(k)) delete days[k];
   STATUS.feeds['Névnapok, ma történt (Wikipédia)'] = ok || Object.keys(days).length ? { ok: true, n: Object.keys(days).length, t: Date.now() } : { ok: false, err: String(err && err.message || err).slice(0, 80), t: Date.now() };

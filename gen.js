@@ -39,7 +39,10 @@ const SECTIONS = [
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 hirapp', Accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, application/json;q=0.8, text/html;q=0.7, */*;q=0.5', 'Accept-Language': 'hu-HU,hu;q=0.9,en;q=0.8' };
 async function get(url, opts = {}, ms = 15000) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-  try { return await fetch(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) }, signal: ac.signal }); }
+  // a Wikimédia szabályai szerint saját, elérhetőséget tartalmazó azonosító kell (különben 429/403)
+  const wiki = /wikipedia\.org|wikimedia\.org/.test(url), owner = process.env.GITHUB_REPOSITORY_OWNER || 'napihirek';
+  const h = wiki ? { 'User-Agent': 'NapiHirek/1.0 (https://' + owner + '.github.io/; https://github.com/' + owner + ') node-fetch', 'Api-User-Agent': 'NapiHirek/1.0 (https://' + owner + '.github.io/)', Accept: 'application/json' } : UA;
+  try { return await fetch(url, { ...opts, headers: { ...h, ...(opts.headers || {}) }, signal: ac.signal }); }
   finally { clearTimeout(t); }
 }
 
