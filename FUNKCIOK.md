@@ -119,3 +119,7 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 ## 9. kör
 - **❓ Bemutató:** az első indításkor 5 lépéses bemutató; később a ☰ Több → ❓ Súgó csempével újranézhető, ott gyakori kérdések is vannak.
 - **🔴 Számláló az app ikonján:** az olvasatlan hírek száma (iPhone-on és gépen szám, Androidon az értesítéseknél pötty). Kikapcsolható: ☰ Több → 🔤 Megjelenés.
+
+## 10. kör
+- **📊 Heti statisztika** (☰ Több → Hírek, vasárnap 17 órától hétfő estig a kezdőlapon is): elolvasott hírek naponta, kedvenc rovat, a hét témái, a portfólió heti változása, piacok 5 napos mozgása. A telefonon gyűlik, a mai naptól.
+- **🗑️ Menü testreszabása** (☰ Több → Beállítások): bármelyik menüpont elrejthető (a „Rejtett menüpontok” alá kerül). 2 hét használat után az app felajánlja, hogy elrejtse a sosem megnyitottakat.
