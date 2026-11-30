@@ -21,7 +21,7 @@ const DATA = path.join(__dirname, 'data');
 // ---------- Források ----------
 // A magyar politikához kormányközeli és független lapok is szerepelnek a kiegyensúlyozottság miatt.
 const FEEDS = {
-  hu_pol: [['Telex', 'https://telex.hu/rss'], ['HVG', 'https://hvg.hu/rss'], ['Index', 'https://index.hu/24ora/rss/'], ['444', 'https://444.hu/feed'], ['Magyar Nemzet', 'https://magyarnemzet.hu/feed/'], ['Mandiner', 'https://mandiner.hu/rss']],
+  hu_pol: [['Telex', 'https://telex.hu/rss', ['Telex (Google Hírek)', 'https://news.google.com/rss/search?q=site:telex.hu+when:1d&hl=hu&gl=HU&ceid=HU:hu', 'Telex']], ['HVG', 'https://hvg.hu/rss'], ['Index', 'https://index.hu/24ora/rss/'], ['444', 'https://444.hu/feed'], ['Magyar Nemzet', 'https://magyarnemzet.hu/feed/'], ['Mandiner', 'https://mandiner.hu/rss']],
   world: [['BBC World', 'https://feeds.bbci.co.uk/news/world/rss.xml'], ['NPR World', 'https://feeds.npr.org/1004/rss.xml'], ['Euronews', 'https://www.euronews.com/rss?level=theme&name=news', ['France 24', 'https://www.france24.com/en/rss']]],
   hu_mkt: [['Portfolio', 'https://www.portfolio.hu/rss/all.xml']],
   w_mkt: [['BBC Business', 'https://feeds.bbci.co.uk/news/business/rss.xml'], ['CNBC', 'https://www.cnbc.com/id/100003114/device/rss/rss.html']],
@@ -77,7 +77,12 @@ async function readFeeds(list, hours) {
   const alt = {};
   const res = await Promise.allSettled(list.map(async ([name, url, fb], i) => {
     try { return await one(name, url); }
-    catch (e) { if (!fb) throw e; const v = await one(fb[0], fb[1]); alt[i] = fb[0] + ' (' + e.message + ')'; return v; }   // tartalék forrás
+    catch (e) {
+      if (!fb) throw e;
+      let v = await one(fb[2] || fb[0], fb[1]);                       // tartalék forrás (fb[2]: milyen néven jelenjen meg)
+      if (/news\.google\./.test(fb[1])) v = v.map((it) => ({ ...it, title: it.title.replace(/\s+-\s+[^-]{2,40}$/, '') }));   // „Cím - Lap” → „Cím”
+      alt[i] = fb[0] + ' (' + e.message + ')'; return v;
+    }
   }));
   res.forEach((r, i) => {
     const nm = list[i][0];
