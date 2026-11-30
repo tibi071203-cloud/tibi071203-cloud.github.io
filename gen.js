@@ -22,7 +22,7 @@ const DATA = path.join(__dirname, 'data');
 // A magyar politikához kormányközeli és független lapok is szerepelnek a kiegyensúlyozottság miatt.
 const FEEDS = {
   hu_pol: [['Telex', 'https://telex.hu/rss'], ['HVG', 'https://hvg.hu/rss'], ['Index', 'https://index.hu/24ora/rss/'], ['444', 'https://444.hu/feed'], ['Magyar Nemzet', 'https://magyarnemzet.hu/feed/'], ['Mandiner', 'https://mandiner.hu/rss']],
-  world: [['BBC World', 'https://feeds.bbci.co.uk/news/world/rss.xml'], ['NPR World', 'https://feeds.npr.org/1004/rss.xml'], ['Euronews', 'https://www.euronews.com/rss?level=theme&name=news']],
+  world: [['BBC World', 'https://feeds.bbci.co.uk/news/world/rss.xml'], ['NPR World', 'https://feeds.npr.org/1004/rss.xml'], ['Euronews', 'https://www.euronews.com/rss?level=theme&name=news', ['France 24', 'https://www.france24.com/en/rss']]],
   hu_mkt: [['Portfolio', 'https://www.portfolio.hu/rss/all.xml']],
   w_mkt: [['BBC Business', 'https://feeds.bbci.co.uk/news/business/rss.xml'], ['CNBC', 'https://www.cnbc.com/id/100003114/device/rss/rss.html']],
 };
@@ -65,15 +65,20 @@ function parseFeed(xml, source) {
 const STATUS = { feeds: {}, quotes: {}, pushErr: null };
 async function readFeeds(list, hours) {
   const since = Date.now() - hours * 3600e3, out = [], seen = new Set();
-  const res = await Promise.allSettled(list.map(async ([name, url]) => {
+  const one = async (name, url) => {
     const r = await get(url); if (!r.ok) throw new Error('HTTP ' + r.status);
     const all = parseFeed(await r.text(), name);
     if (!all.length) throw new Error('üres vagy nem RSS');
     return all.filter((it) => !it.date || Date.parse(it.date) >= since).slice(0, 12);
+  };
+  const alt = {};
+  const res = await Promise.allSettled(list.map(async ([name, url, fb], i) => {
+    try { return await one(name, url); }
+    catch (e) { if (!fb) throw e; const v = await one(fb[0], fb[1]); alt[i] = fb[0] + ' (' + e.message + ')'; return v; }   // tartalék forrás
   }));
   res.forEach((r, i) => {
     const nm = list[i][0];
-    if (r.status === 'fulfilled') { out.push(...r.value); STATUS.feeds[nm] = { ok: true, n: r.value.length, t: Date.now() }; }
+    if (r.status === 'fulfilled') { out.push(...r.value); STATUS.feeds[nm] = { ok: true, n: r.value.length, t: Date.now(), ...(alt[i] ? { alt: alt[i] } : {}) }; }
     else { console.warn('Forrás hiba:', nm, r.reason && r.reason.message); STATUS.feeds[nm] = { ok: false, err: String(r.reason && r.reason.message || r.reason).slice(0, 80), t: Date.now() }; }
   });
   return out.filter((it) => { const k = it.title.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; });

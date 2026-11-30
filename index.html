@@ -588,7 +588,7 @@ async function enablePush() {
 // ÚJ FUNKCIÓK: beállítások + szinkron, szűrők, csendes idő, kulcsszavak, árfolyam-riasztás, figyelőlista,
 // lapok összehasonlítása, keresés, mentett hírek, pénzváltó, gazdasági naptár
 // =====================================================================
-const SOURCES = ['Telex', 'HVG', 'Index', '444', 'Magyar Nemzet', 'Mandiner', 'BBC World', 'NPR World', 'Euronews', 'Portfolio', 'BBC Business', 'CNBC'];
+const SOURCES = ['Telex', 'HVG', 'Index', '444', 'Magyar Nemzet', 'Mandiner', 'BBC World', 'NPR World', 'Euronews', 'France 24', 'Portfolio', 'BBC Business', 'CNBC'];
 const DEF = { v: 1, newsNotif: true, summary: true, sections: { hu_pol: true, world: true, hu_mkt: true, w_mkt: true }, sources: {}, quiet: { on: false, from: 23, to: 7 }, keywords: [], watch: [], alerts: [] };
 let S = (() => { try { const o = JSON.parse(localStorage.getItem('hirapp-settings') || 'null'); return o ? { ...DEF, ...o, sections: { ...DEF.sections, ...(o.sections || {}) }, quiet: { ...DEF.quiet, ...(o.quiet || {}) } } : JSON.parse(JSON.stringify(DEF)); } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
 let frissMode = 'list';
@@ -1250,7 +1250,7 @@ EXTRA_AFTER.status = async () => {
   const bad = fe.filter(([, v]) => !v.ok).concat(qu.filter(([, v]) => !v.ok));
   if (bad.length) h += '<h4 class="st">Nem működik</h4>' + bad.map(([k, v]) => '<div class="li"><div class="g">' + esc(k) + '<small>' + esc(v.err || '') + '</small></div></div>').join('');
   if ((d.errors || []).length) h += '<h4 class="st">Legutóbbi hibák</h4>' + d.errors.slice(0, 5).map((x) => '<div class="li"><div class="g"><small>' + new Date(x.t).toLocaleString('hu-HU') + '</small>' + esc(x.m) + '</div></div>').join('');
-  h += '<h4 class="st">Hírforrások részletesen</h4>' + fe.map(([k, v]) => '<div class="li"><div class="g">' + esc(k) + '<small>' + (v.ok ? v.n + ' friss hír' : esc(v.err || '')) + '</small></div><div>' + (v.ok ? '✅' : '⚠️') + '</div></div>').join('');
+  h += '<h4 class="st">Hírforrások részletesen</h4>' + fe.map(([k, v]) => '<div class="li"><div class="g">' + esc(k) + '<small>' + (v.ok ? v.n + ' friss hír' + (v.alt ? ' · tartalék: ' + esc(v.alt) : '') : esc(v.err || '')) + '</small></div><div>' + (v.ok ? '✅' : '⚠️') + '</div></div>').join('');
   h += '<p class="note" style="text-align:left">Ha valami tartósan ⚠️, küldj róla képet – általában egy lap megváltoztatta a hírfolyama címét.</p>';
   $('#stBox').innerHTML = h;
 };

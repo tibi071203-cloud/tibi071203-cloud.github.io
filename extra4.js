@@ -59,24 +59,46 @@ async function readMoney() {
 // =====================================================================
 const LEAGUES = { 'hun.1': 'NB I', 'uefa.champions': 'Bajnokok Ligája', 'uefa.europa': 'Európa-liga', 'uefa.europa.conf': 'Konferencia-liga', 'eng.1': 'Premier League', 'esp.1': 'La Liga', 'ger.1': 'Bundesliga', 'ita.1': 'Serie A', 'fra.1': 'Ligue 1', 'fifa.world': 'Vb', 'uefa.nations': 'Nemzetek Ligája', 'fifa.worldq.uefa': 'Vb-selejtező' };
 const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
+const dayList = (full) => (full ? [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7] : [-1, 0]).map((k) => new Date(Date.now() + k * 86400e3));
+const sportCache = {};   // liga → { full: időpont, days: { nap: [meccsek] } }
+// ESPN (nemzetközi ligák) – naponként kérdezzük le (időszakot nem enged)
+async function espnDay(l, d) {
+  const r = await get('https://site.api.espn.com/apis/site/v2/sports/soccer/' + l + '/scoreboard?dates=' + ymd(d));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j.events || []).map((e) => {
+    const c = (e.competitions || [])[0] || {}, cs = c.competitors || [], h = cs.find((x) => x.homeAway === 'home') || cs[0] || {}, a = cs.find((x) => x.homeAway === 'away') || cs[1] || {};
+    const st = (e.status || c.status || {}).type || {};
+    return { id: String(e.id), t: e.date, state: st.state || 'pre', detail: st.shortDetail || st.detail || '', home: (h.team || {}).shortDisplayName || (h.team || {}).displayName || '?', away: (a.team || {}).shortDisplayName || (a.team || {}).displayName || '?', homeFull: (h.team || {}).displayName || '', awayFull: (a.team || {}).displayName || '', hs: h.score != null ? String(h.score) : '', as: a.score != null ? String(a.score) : '', hl: (h.team || {}).logo || '', al: (a.team || {}).logo || '' };
+  });
+}
+// NB I: TheSportsDB (az ESPN nem tartalmazza)
+const TSDB = { 'hun.1': 4690 };
+async function tsdbDay(l, d) {
+  const r = await get('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=' + d.toISOString().slice(0, 10) + '&l=' + TSDB[l]);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j.events || []).map((e) => {
+    const s = String(e.strStatus || 'NS').toUpperCase(), post = /^(FT|AET|PEN|AWD|WO|MATCH FINISHED)$/.test(s), pre = /^(NS|TBD|PST|CANC|NOT STARTED|)$/.test(s);
+    const t = e.strTimestamp ? e.strTimestamp.replace(/(\+00:00)?$/, '') + (/Z$/.test(e.strTimestamp) ? '' : 'Z') : e.dateEvent + 'T' + (e.strTime || '00:00:00') + 'Z';
+    return { id: 'ts' + e.idEvent, t, state: post ? 'post' : pre ? 'pre' : 'in', detail: post ? 'vége' : pre ? '' : (e.strProgress ? e.strProgress + "'" : s), home: e.strHomeTeam || '?', away: e.strAwayTeam || '?', homeFull: e.strHomeTeam || '', awayFull: e.strAwayTeam || '', hs: e.intHomeScore != null ? String(e.intHomeScore) : '', as: e.intAwayScore != null ? String(e.intAwayScore) : '', hl: e.strHomeTeamBadge || '', al: e.strAwayTeamBadge || '' };
+  });
+}
 async function readSport(leagues, wantF1) {
   const out = { leagues: {}, f1: null };
-  const from = ymd(new Date(Date.now() - 2 * 86400e3)), to = ymd(new Date(Date.now() + 7 * 86400e3));
-  await Promise.all(leagues.filter((l) => LEAGUES[l]).map(async (l) => {
-    const nm = 'Sport: ' + LEAGUES[l];
-    try {
-      const r = await get('https://site.api.espn.com/apis/site/v2/sports/soccer/' + l + '/scoreboard?dates=' + from + '-' + to + '&limit=100');
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      const ev = (j.events || []).map((e) => {
-        const c = (e.competitions || [])[0] || {}, cs = c.competitors || [], h = cs.find((x) => x.homeAway === 'home') || cs[0] || {}, a = cs.find((x) => x.homeAway === 'away') || cs[1] || {};
-        const st = (e.status || c.status || {}).type || {};
-        return { id: String(e.id), t: e.date, state: st.state || 'pre', detail: st.shortDetail || st.detail || '', home: (h.team || {}).shortDisplayName || (h.team || {}).displayName || '?', away: (a.team || {}).shortDisplayName || (a.team || {}).displayName || '?', homeFull: (h.team || {}).displayName || '', awayFull: (a.team || {}).displayName || '', hs: h.score != null ? String(h.score) : '', as: a.score != null ? String(a.score) : '', hl: (h.team || {}).logo || '', al: (a.team || {}).logo || '' };
-      }).sort((x, y) => Date.parse(x.t) - Date.parse(y.t));
-      out.leagues[l] = { name: LEAGUES[l], events: ev };
-      STATUS.feeds[nm] = { ok: true, n: ev.length, t: Date.now() };
-    } catch (e) { STATUS.feeds[nm] = { ok: false, err: String(e.message || e).slice(0, 80), t: Date.now() }; }
-  }));
+  for (const l of leagues.filter((x) => LEAGUES[x])) {
+    const nm = 'Sport: ' + LEAGUES[l], c = sportCache[l] = sportCache[l] || { full: 0, days: {} };
+    const full = Date.now() - c.full > 60 * 60e3;
+    let ok = 0, err = null;
+    for (const d of dayList(full)) {
+      try { c.days[ymd(d)] = await (TSDB[l] ? tsdbDay(l, d) : espnDay(l, d)); ok++; } catch (e) { err = e; }
+    }
+    if (full && ok) c.full = Date.now();
+    const keep = new Set(dayList(true).map(ymd)); for (const k of Object.keys(c.days)) if (!keep.has(k)) delete c.days[k];
+    const ev = Object.values(c.days).flat().sort((x, y) => Date.parse(x.t) - Date.parse(y.t));
+    if (ok) { out.leagues[l] = { name: LEAGUES[l], events: ev }; STATUS.feeds[nm] = { ok: true, n: ev.length, t: Date.now() }; }
+    else STATUS.feeds[nm] = { ok: false, err: String(err && err.message || err).slice(0, 80), t: Date.now() };
+  }
   if (wantF1) {
     try {
       const [nx, ls] = await Promise.all(['next', 'last/results'].map(async (p) => { const r = await get('https://api.jolpi.ca/ergast/f1/current/' + p + '.json'); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
