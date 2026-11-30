@@ -65,3 +65,16 @@ Ha a kulcs lejár, készíts egy újat, és illeszd be ugyanide.
 | **Árfolyamok → 🔒 zárva** | Ha egy piacon nincs kereskedés (hétvége, ünnep), a kártyán látszik, mikor volt az utolsó kötés. | |
 | **☰ Több → 🌤️ Időjárás** | Keresd meg a településed; a kezdőlapon látszik a hőmérséklet, az időjárás, a napi min/max és az eső esélye. | Ingyenes Open-Meteo adat, 20 percenként frissül. |
 | **☰ Több → 🩺 Állapot** | Megmutatja, mikor futott utoljára a frissítés, melyik hírforrás és árfolyam működik, hány értesítés ment ki ma, és a legutóbbi hibákat. Ha 30 percnél régebben nem volt frissítés, a fejlécben piros ⚠️ jelzés jelenik meg (koppintásra ide visz). | Ha tartósan ⚠️, nézd meg a GitHubon az Actions fület, vagy küldj képet. |
+
+## 4. kör
+
+| Hol találod | Mit tud | Mire figyelj |
+|---|---|---|
+| **Kezdőlap** | Időjárás-riasztás sáv, **📖 A nap 10 híre** (lapozható sztori), **🎧 Hallgasd meg** (hangos brief: időjárás, BUX, euró, portfólió, top 5 hír), közlekedési és élő meccs mini-kártyák, MNB-döntés emlékeztető 3 nappal előtte. | |
+| **☰ Több → 🚗 Közlekedés** | Friss hírek balesetről, dugóról, lezárásról, határról, vonatkésésről a figyelt helyeken (alap: M1, M85, M86, Hegyeshalom, Mosonmagyaróvár, Győr, Rajka, Bécs) + gyorslinkek (Útinform, Waze élő térkép, határátkelők, MÁV). Értesítést is küld. | Google Hírek alapján, 10 percenként – nem élő szenzoradat. |
+| **☰ Több → 💸 Pénztárca** | Következő MNB kamatdöntés visszaszámlálóval, benzinár-hírek (ha a hírben van átlagár, kiírja), kamat- és inflációs hírek. Értesítés: benzinár-változás, kamatdöntés napján 14 óra után, friss infláció. | |
+| **☰ Több → ⚽ Sport** | Meccsek, élő eredmények bajnokságonként (NB I, BL, EL, KL, angol, spanyol, német, olasz, francia, válogatott), kedvenc csapatok, Forma–1 következő futam és legutóbbi eredmény. Értesítés a kedvenc csapatról: kezdés, gól, vége; F1: rajt előtt 1 órával + eredmény. | Becenevek is jók (Fradi, Loki, Vidi, Barca…). Az eredmény 10 percenként frissül. |
+| **🌤️ Időjárás → riasztás** | Viharos szél, ónos eső, zivatar, sok hó/eső, hőség, erős fagy a következő 24 órában. | A kezdőlapon mindig látszik; értesítésben a ☁️ Szinkronizálás után jön. |
+| **💼 Portfólióm → grafikon** | 5 nap / 1 hónap / 1 év / saját napló grafikon a portfólió értékéről. | Becslés a mai darabszámmal és árfolyammal. |
+| **☰ Több → 💻 Gépre telepítés** | Útmutató a laptopra telepítéshez (Chrome/Edge), széles gépes nézet. | |
+| **🔁 Automatikus értesítés-frissítés** | Ha a telefon értesítési kódja megváltozik, az app újra feliratkozik, és (GitHub-kulccsal) feltölti az újat – nem kell a PUSH_CONFIG-ot cserélni. Kulcs nélkül figyelmeztet és egy gombbal kimásolja az új kódot. Értesítések panel: „🔁 Értesítések újraindítása”. | A ☁️ Szinkronizálásnál add meg a GitHub-kulcsot. |

@@ -18,6 +18,11 @@ const DEFAULTS = {
   feeds: [],                             // saját források: [{ name, url }]
   pf: [],                                // portfólió: [{ name, qty, buy }]
   closeNotif: true,                      // hétköznap tőzsdezárás-összegzés
+  traffic: { on: true, words: ['M1', 'M85', 'M86', 'Hegyeshalom', 'Mosonmagyaróvár', 'Győr', 'Rajka', 'Bécs'] }, // közlekedési értesítés
+  money: { fuel: true, mnb: true, infl: true },                                         // pénztárca-értesítések
+  sport: { notif: true, teams: [], leagues: ['hun.1', 'uefa.champions'], f1: true },   // sport
+  wx: null,                              // { name, lat, lon } – időjárás-riasztáshoz
+  wxNotif: true,
 };
 
 const deviceId = (cfg) => crypto.createHash('sha256').update(String(cfg && cfg.sub && cfg.sub.endpoint || '')).digest('hex').slice(0, 16);
@@ -43,6 +48,11 @@ function merge(s) {
   o.watch = (Array.isArray(o.watch) ? o.watch : []).filter((w) => w && w.sym).slice(0, 20).map((w) => ({ sym: String(w.sym).trim().toUpperCase(), name: String(w.name || w.sym).trim() }));
   o.alerts = (Array.isArray(o.alerts) ? o.alerts : []).filter((a) => a && a.name && ['above', 'below', 'move'].includes(a.kind) && isFinite(+a.value)).slice(0, 30);
   o.feeds = (Array.isArray(o.feeds) ? o.feeds : []).filter((f) => f && /^https?:\/\//i.test(String(f.url || ''))).slice(0, 15).map((f) => ({ name: String(f.name || '').trim().slice(0, 40) || new URL(f.url).hostname, url: String(f.url).trim() }));
+  o.traffic = { on: o.traffic.on !== false, words: (Array.isArray(o.traffic.words) ? o.traffic.words : DEFAULTS.traffic.words).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 12) };
+  o.money = { fuel: o.money.fuel !== false, mnb: o.money.mnb !== false, infl: o.money.infl !== false };
+  o.sport = { notif: o.sport.notif !== false, f1: o.sport.f1 !== false, teams: (Array.isArray(o.sport.teams) ? o.sport.teams : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 10), leagues: (Array.isArray(o.sport.leagues) ? o.sport.leagues : DEFAULTS.sport.leagues).map(String).slice(0, 8) };
+  o.wx = o.wx && isFinite(+o.wx.lat) && isFinite(+o.wx.lon) ? { name: String(o.wx.name || '').slice(0, 60), lat: +o.wx.lat, lon: +o.wx.lon } : null;
+  o.wxNotif = o.wxNotif !== false;
   o.pf = (Array.isArray(o.pf) ? o.pf : []).filter((h) => h && h.name && +h.qty > 0).slice(0, 50).map((h) => ({ name: String(h.name), qty: +h.qty, buy: +h.buy || 0 }));
   return o;
 }

@@ -207,6 +207,53 @@ table.pt2 th:first-child,table.pt2 td:first-child{text-align:left;white-space:no
 .sec{animation:fadeUp .35s ease both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sec{animation:none}}
+
+/* --- 4. kör --- */
+.actrow{display:flex;gap:8px;margin:0 0 10px}
+.act{flex:1;border:1px solid var(--line);background:linear-gradient(135deg,rgba(77,163,255,.16),rgba(160,100,255,.10)),var(--card);color:var(--tx);border-radius:14px;padding:11px 8px;font-weight:750;font-size:14.5px;cursor:pointer}
+.act:active{transform:scale(.98)}
+.wxal{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,rgba(255,170,0,.22),rgba(255,93,93,.12));border:1px solid rgba(255,170,0,.55);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.wxal span{font-size:26px}.wxal b{display:block}.wxal small{color:var(--tx2)}
+.mini{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.mini>span{font-size:22px}.mini b{display:block;font-size:14.5px;line-height:1.35}.mini small{color:var(--tx2);font-size:12.5px}
+.qlinks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.qlinks a{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;text-decoration:none;color:var(--tx);font-weight:650;font-size:14px;text-align:center}
+a.li.lnk{text-decoration:none;color:var(--tx)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 11px;font-size:13.5px;font-weight:600}
+.chip button{border:0;background:none;color:var(--tx2);cursor:pointer;font-size:13px}
+.lgs{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.lg{font-size:14px;display:flex;gap:6px;align-items:center;padding:4px 0}
+.match{display:grid;grid-template-columns:78px 1fr 56px 1fr;gap:6px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);font-size:14px}
+.match .mt{color:var(--tx2);font-size:12px}.match .sc{text-align:center;font-weight:800}.match .tm{display:flex;gap:6px;align-items:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.match .tm.r{justify-content:flex-end}.match img{width:18px;height:18px;object-fit:contain}
+.match.live .sc{color:var(--down)}.match.mine{background:rgba(245,197,66,.12);border-radius:10px}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3b30;margin-right:5px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.pfchart{margin:6px 0 10px}.pfsvg{width:100%;height:170px;display:block}.pfaxis{display:flex;justify-content:space-between;color:var(--tx2);font-size:11.5px}
+.pfseg{margin:4px 0}
+.story{position:fixed;inset:0;z-index:200;display:none;color:#fff;flex-direction:column}
+.story.open{display:flex}
+.story .bars{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+.story .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden;position:relative}
+.story .bars i.done{background:#fff}.story .bars i.cur::after{content:'';position:absolute;inset:0;background:#fff;animation:sbar 7s linear forwards;transform-origin:left}
+@keyframes sbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.story .sx{position:absolute;top:calc(22px + env(safe-area-inset-top));right:14px;border:0;background:rgba(0,0,0,.25);color:#fff;border-radius:50%;width:38px;height:38px;font-size:18px;z-index:3;cursor:pointer}
+.story .sbody{margin:auto 0 0;padding:24px 22px calc(40px + env(safe-area-inset-bottom));position:relative;z-index:2;pointer-events:none}
+.story .snum{opacity:.8;font-size:14px;font-weight:700}.story h2{font-size:27px;line-height:1.22;margin:10px 0 12px;font-weight:850}
+.story p{font-size:16px;line-height:1.45;opacity:.92}.story .ssrc{opacity:.8;font-size:13.5px;margin:10px 0 16px}
+.story .sopen{pointer-events:auto;display:inline-block;background:#fff;color:#111;font-weight:800;border-radius:999px;padding:11px 18px;text-decoration:none}
+.story .snav{position:absolute;top:0;bottom:0;width:38%;z-index:1;cursor:pointer}.story .snav.l{left:0}.story .snav.r{right:0}
+.subwarn{background:rgba(255,170,0,.14);border:1px solid rgba(255,170,0,.55);border-radius:14px;padding:12px;margin-bottom:12px}
+.subwarn b{display:block}.subwarn small{color:var(--tx2);display:block;margin:4px 0}
+ol.steps{padding-left:20px;font-size:14px;line-height:1.5}ol.steps li{margin:4px 0}
+/* gépes, széles nézet */
+@media (min-width:1000px){
+  main{max-width:1080px;padding:18px 28px}
+  .dashrow{grid-template-columns:1fr 1.4fr}
+  .sheet .box{max-width:820px;border-radius:20px;margin-bottom:24px}
+  .story .sbody{max-width:760px;margin:auto;padding-bottom:80px}.story h2{font-size:36px}
+  .actrow .act{font-size:15.5px}
+}
 </style>
 </head>
 <body>
@@ -1216,6 +1263,312 @@ TILES.splice(5, 0, ['feeds', '➕', 'Saját források'], ['wx', '🌤️', 'Idő
 document.addEventListener('click', (e) => { if (e.target.closest('#stWarn')) openPanel('status'); });
 loadWx(); loadStatus().then(() => { const d = statusData, st = $('#stWarn'); if (d && st) { const age = (Date.now() - Date.parse(d.updated)) / 60e3; st.style.display = age > 30 ? 'inline-flex' : 'none'; st.textContent = '⚠️ ' + Math.round(age) + ' perce nincs frissítés'; } });
 if (view === 'news' && doc) render();
+
+
+// =====================================================================
+// 4. KÖR: közlekedés, pénztárca (benzinár, MNB, infláció), sport + F1, időjárás-riasztás, portfólió-grafikon,
+// sztori nézet, hangos reggeli brief, gépes nézet, automatikus értesítés-frissítés
+// =====================================================================
+const DEF4 = { traffic: { on: true, words: ['M1', 'M85', 'M86', 'Hegyeshalom', 'Mosonmagyaróvár', 'Győr', 'Rajka', 'Bécs'] }, money: { fuel: true, mnb: true, infl: true }, sport: { notif: true, teams: [], leagues: ['hun.1', 'uefa.champions'], f1: true }, wxNotif: true };
+for (const [k, v] of Object.entries(DEF4)) if (S[k] === undefined || S[k] === null) S[k] = JSON.parse(JSON.stringify(v)); else if (typeof v === 'object' && !Array.isArray(v)) S[k] = { ...v, ...S[k] };
+if (WX && (!S.wx || S.wx.name !== WX.name)) S.wx = WX;
+const LEAGUES4 = { 'hun.1': 'NB I', 'uefa.champions': 'Bajnokok Ligája', 'uefa.europa': 'Európa-liga', 'uefa.europa.conf': 'Konferencia-liga', 'eng.1': 'Premier League', 'esp.1': 'La Liga', 'ger.1': 'Bundesliga', 'ita.1': 'Serie A', 'fra.1': 'Ligue 1', 'uefa.nations': 'Nemzetek Ligája', 'fifa.worldq.uefa': 'Vb-selejtező', 'fifa.world': 'Vb' };
+const MNB4 = ['2026-12-15', '2027-02-16', '2027-03-23', '2027-05-04', '2027-06-22', '2027-08-03', '2027-09-21', '2027-11-09', '2027-12-14'];
+const hm4 = (t) => new Date(t).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+const day4 = (t) => new Date(t).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' });
+const set4 = (path, val) => { const [a, b] = path.split('.'); if (b) S[a][b] = val; else S[a] = val; saveSettings(); };
+// beágyazott kapcsolók: data-s4="sport.notif"
+$('#panelBody').addEventListener('change', (e) => { const t = e.target; if (t.dataset && t.dataset.s4) { set4(t.dataset.s4, t.checked); if (t.dataset.rr) renderPanel(); } });
+const sw4 = (path, label, on, sub, rr) => '<label class="sw"><span>' + label + (sub ? '<small style="display:block;color:var(--tx2);font-size:12px">' + sub + '</small>' : '') + '</span><input type="checkbox" data-s4="' + path + '"' + (rr ? ' data-rr="1"' : '') + (on ? ' checked' : '') + '></label>';
+const listLink = (it) => '<a class="li lnk" href="' + esc(it.link) + '" target="_blank" rel="noopener"><div class="g">' + esc(it.title) + '<small>' + esc(it.source || '') + (it.t ? ' · ' + ago(it.t) : '') + '</small></div></a>';
+const chipEditor = (id, arr, ph) => '<div class="chips">' + arr.map((w, i) => '<span class="chip">' + esc(w) + '<button data-chipdel="' + id + ':' + i + '">✕</button></span>').join('') + '</div><div class="row"><input class="inp" id="in_' + id + '" placeholder="' + ph + '"><button class="btn" data-chipadd="' + id + '" style="flex:none;width:auto;margin:4px 0">+</button></div>';
+const chipArr = (id) => id === 'tw' ? S.traffic.words : S.sport.teams;
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-chipadd]'), d = e.target.closest('[data-chipdel]');
+  if (a) { const id = a.dataset.chipadd, v = $('#in_' + id).value.trim(); if (!v) return; const arr = chipArr(id); if (!arr.some((x) => fold(x) === fold(v))) arr.push(v); saveSettings(); renderPanel(); }
+  else if (d) { const [id, i] = d.dataset.chipdel.split(':'); chipArr(id).splice(+i, 1); saveSettings(); renderPanel(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('in_')) { const b = document.querySelector('[data-chipadd="' + e.target.id.slice(3) + '"]'); if (b) b.click(); } });
+
+// ---------- 🚗 Közlekedés ----------
+EXTRA_PANELS.traffic = () => '<div class="qlinks"><a href="https://www.utinform.hu/" target="_blank" rel="noopener">🛣️ Útinform</a><a href="https://www.waze.com/hu/live-map/" target="_blank" rel="noopener">🗺️ Élő forgalom (Waze)</a><a href="https://www.police.hu/hu/hirek-es-informaciok/hatarinfo" target="_blank" rel="noopener">🛂 Határátkelők várakozás</a><a href="https://vonatinfo.mav-start.hu/" target="_blank" rel="noopener">🚆 Vonatinfó (MÁV)</a></div>' +
+  '<h4 class="st">Friss közlekedési hírek</h4><div id="trBox"><div class="skel"></div></div>' +
+  '<h4 class="st">Értesítés</h4>' + sw4('traffic.on', '🚗 Közlekedési értesítések', S.traffic.on, 'Baleset, dugó, lezárás, határ, vonatkésés – ha az alábbi helyek valamelyike szerepel benne.') +
+  '<p style="color:var(--tx2);font-size:13px;margin:6px 0 0">Figyelt utak, helyek:</p>' + chipEditor('tw', S.traffic.words, 'pl. M7, Komárom') + syncLine() +
+  '<p class="note" style="text-align:left">A hírek a Google Hírekből jönnek (10 percenként). Élő forgalmat, pontos várakozási időt a fenti gyorslinkek mutatnak.</p>';
+EXTRA_AFTER.traffic = async () => {
+  try { const d = await getRaw('kozlekedes.json', 60e3); const it = (d.items || []).filter((x) => S.traffic.words.some((w) => kwMatch(x.title, w))).concat((d.items || []).filter((x) => !S.traffic.words.some((w) => kwMatch(x.title, w))));
+    $('#trBox').innerHTML = it.length ? it.slice(0, 25).map(listLink).join('') : '<p style="color:var(--tx2)">Most nincs friss közlekedési hír. 👍</p>'; } catch (e) { $('#trBox').innerHTML = '<p style="color:var(--tx2)">Még nincs adat – a következő frissítés után lesz.</p>'; }
+};
+const kwMatch = (text, w) => new RegExp('(^|[^a-z0-9])' + fold(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(fold(text));
+
+// ---------- 💸 Pénztárca ----------
+EXTRA_PANELS.money = () => '<div id="mnBox"><div class="skel"></div><div class="skel"></div></div><h4 class="st">Értesítések</h4>' +
+  sw4('money.fuel', '⛽ Benzinár-változás', S.money.fuel, 'Ha a hírek szerint drágul vagy olcsóbb lesz az üzemanyag (naponta legfeljebb 1).') +
+  sw4('money.mnb', '🏦 MNB kamatdöntés', S.money.mnb, 'A kamatdöntés napján 14 óra után.') + sw4('money.infl', '📈 Infláció', S.money.infl, 'Amikor a KSH közli a friss inflációs adatot.') + syncLine();
+EXTRA_AFTER.money = async () => {
+  let d = null; try { d = await getRaw('penz.json', 60e3); } catch (e) {}
+  const nx = (d && d.nextMNB) || MNB4.find((x) => x >= new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Budapest' }));
+  const days = nx ? Math.round((Date.parse(nx + 'T00:00:00') - Date.parse(new Date().toLocaleDateString('en-CA') + 'T00:00:00')) / 86400e3) : null;
+  const mk = macroCache && macroCache.find((x) => /bubor|alapkamat/i.test(x.name || ''));
+  let h = '<div class="dash" style="margin-bottom:10px;cursor:default"><span class="big">🏦</span><div><b>Következő kamatdöntés: ' + (nx ? new Date(nx).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }) + ', 14:00' : '–') + '</b><small>' + (days === 0 ? 'MA! 14:00-kor jön a döntés' : days != null ? days + ' nap múlva' : '') + '</small></div></div>';
+  const fp = d && d.fuelPrice;
+  h += '<div class="dash" style="margin-bottom:10px;cursor:default"><span class="big">⛽</span><div><b>Üzemanyag' + (fp && (fp.benzin || fp.gazolaj) ? ': ' + [fp.benzin ? 'benzin ~' + fp.benzin + ' Ft' : '', fp.gazolaj ? 'gázolaj ~' + fp.gazolaj + ' Ft' : ''].filter(Boolean).join(' · ') : '') + '</b><small>A legfrissebb árváltozás a hírekben · <a href="https://holtankoljak.hu/" target="_blank" rel="noopener">holtankoljak.hu</a></small></div></div>';
+  const grp = (k, t) => (d && d[k] && d[k].length ? '<h4 class="st">' + t + '</h4>' + d[k].slice(0, 5).map(listLink).join('') : '');
+  h += d ? grp('fuel', '⛽ Benzinár hírek') + grp('mnb', '🏦 Kamat, jegybank') + grp('infl', '📈 Infláció') : '<p style="color:var(--tx2)">Még nincs adat – a következő frissítés után lesz.</p>';
+  $('#mnBox').innerHTML = h;
+};
+let macroCache = null; getRaw('makro.json', 3600e3).then((m) => { macroCache = m.items || null; }).catch(() => {});
+
+// ---------- ⚽ Sport ----------
+let sportData = null;
+const TEAM_AL4 = { fradi: ['Ferencváros', 'Ferencvaros'], ftc: ['Ferencváros', 'Ferencvaros'], eto: ['Győr', 'Gyor'], loki: ['Debrecen', 'DVSC'], dvsc: ['Debrecen'], vidi: ['Fehérvár', 'Fehervar', 'Videoton'], ujpest: ['Újpest', 'Ujpest'], lila: ['Újpest', 'Ujpest'], pak: ['Paks'], barca: ['Barcelona'], real: ['Real Madrid'], juve: ['Juventus'], bayern: ['Bayern'], 'man utd': ['Manchester United', 'Man United'], pool: ['Liverpool'], psg: ['Paris Saint-Germain', 'PSG'], magyarorszag: ['Hungary', 'Magyarország'], valogatott: ['Hungary'] };
+const isMine = (e) => S.sport.teams.flatMap((t) => [t, ...(TEAM_AL4[fold(t).trim()] || [])]).some((t) => kwMatch(e.home + ' ' + e.away + ' ' + (e.homeFull || '') + ' ' + (e.awayFull || ''), t));
+const matchHTML = (e) => { const live = e.state === 'in', post = e.state === 'post', mine = isMine(e);
+  return '<div class="match' + (live ? ' live' : '') + (mine ? ' mine' : '') + '"><div class="mt">' + (live ? '<span class="livedot"></span>' + esc(e.detail || 'élő') : post ? 'vége' : day4(e.t) + ' ' + hm4(e.t)) + '</div><div class="tm">' + (e.hl ? '<img src="' + esc(e.hl) + '" alt="" loading="lazy">' : '') + esc(e.home) + '</div><div class="sc">' + (live || post ? esc(e.hs) + ' – ' + esc(e.as) : 'vs') + '</div><div class="tm r">' + esc(e.away) + (e.al ? '<img src="' + esc(e.al) + '" alt="" loading="lazy">' : '') + '</div></div>'; };
+EXTRA_PANELS.sport = () => '<div id="spBox"><div class="skel"></div><div class="skel"></div></div>' +
+  '<h4 class="st">Kedvenc csapataim</h4><p style="color:var(--tx2);font-size:13px;margin:0">Róluk jön értesítés: kezdés, gól, végeredmény.</p>' + chipEditor('st', S.sport.teams, 'pl. Fradi, Ferencváros, Real Madrid') +
+  '<h4 class="st">Bajnokságok</h4><div class="lgs">' + Object.entries(LEAGUES4).map(([k, n]) => '<label class="lg"><input type="checkbox" data-lg="' + k + '"' + (S.sport.leagues.includes(k) ? ' checked' : '') + '> ' + n + '</label>').join('') + '</div>' +
+  '<h4 class="st">Értesítés</h4>' + sw4('sport.notif', '⚽ Meccs-értesítések a kedvenc csapataimról', S.sport.notif) + sw4('sport.f1', '🏎️ Forma–1 (rajt előtt 1 órával + eredmény)', S.sport.f1) + syncLine() +
+  '<p class="note" style="text-align:left">Az eredmények 10 percenként frissülnek (a gól-értesítés is legfeljebb ennyit késhet). Új bajnokság a következő frissítéstől jelenik meg.</p>';
+$('#panelBody').addEventListener('change', (e) => { const t = e.target; if (!t.dataset || !t.dataset.lg) return; const k = t.dataset.lg; S.sport.leagues = S.sport.leagues.filter((x) => x !== k); if (t.checked) S.sport.leagues.push(k); saveSettings(); });
+EXTRA_AFTER.sport = async () => {
+  try { sportData = await getRaw('sport.json', 60e3); } catch (e) {}
+  const d = sportData; if (!d) { $('#spBox').innerHTML = '<p style="color:var(--tx2)">Még nincs adat – a következő frissítés után lesz.</p>'; return; }
+  let h = '';
+  const all = Object.entries(d.leagues || {}).filter(([k]) => S.sport.leagues.includes(k));
+  const mine = all.flatMap(([, L]) => L.events.filter(isMine).map((e) => ({ ...e, lg: L.name })));
+  if (mine.length) h += '<h4 class="st">⭐ Kedvenceim</h4>' + mine.slice(0, 8).map(matchHTML).join('');
+  for (const [, L] of all) {
+    const ev = L.events.filter((e) => e.state === 'in').concat(L.events.filter((e) => e.state === 'post').slice(-6).reverse(), L.events.filter((e) => e.state === 'pre').slice(0, 8));
+    h += '<h4 class="st">' + esc(L.name) + '</h4>' + (ev.length ? ev.map(matchHTML).join('') : '<p style="color:var(--tx2);font-size:13px">Nincs meccs a következő napokban.</p>');
+  }
+  if (S.sport.f1 && d.f1) {
+    const n = d.f1.next, l = d.f1.last;
+    h += '<h4 class="st">🏎️ Forma–1</h4>';
+    if (n) h += '<div class="dash" style="cursor:default;margin-bottom:8px"><span class="big">🏁</span><div><b>' + esc(n.name) + '</b><small>Futam: ' + day4(n.t) + ' ' + hm4(n.t) + (n.quali ? ' · Időmérő: ' + day4(n.quali) + ' ' + hm4(n.quali) : '') + ' · ' + esc(n.circuit || '') + '</small></div></div>';
+    if (l) h += '<div class="li"><div class="g"><b>' + esc(l.name) + ' – eredmény</b>' + l.podium.slice(0, 10).map((p) => '<small>' + (p.pos <= 3 ? ['🥇', '🥈', '🥉'][p.pos - 1] : p.pos + '.') + ' ' + esc(p.name) + ' · ' + esc(p.team || '') + '</small>').join('') + '</div></div>';
+  }
+  $('#spBox').innerHTML = h || '<p style="color:var(--tx2)">Válassz bajnokságot lent.</p>';
+};
+setInterval(() => { if (!document.hidden && $('#sPanel').classList.contains('open') && $('#sPanel').dataset.k === 'sport') EXTRA_AFTER.sport(); }, 60e3);
+
+// ---------- ⚠️ Időjárás-riasztás (a kezdőlapon is, szinkron nélkül) ----------
+let wxAlerts = [];
+function alertsFrom4(j) {
+  const h = j.hourly || {}, now = Date.now(), idx = (h.time || []).map((t, i) => [Date.parse(t + ':00'), i]).filter(([t]) => t >= now - 3600e3 && t <= now + 24 * 3600e3).map(([, i]) => i);
+  if (!idx.length) return [];
+  const at = (i) => new Date(Date.parse(h.time[i] + ':00')).toLocaleString('hu-HU', { weekday: 'short', hour: '2-digit', minute: '2-digit' }), out = [], first = (p) => idx.find(p); let i;
+  if ((i = first((k) => h.wind_gusts_10m[k] >= 70)) != null) out.push({ ic: '💨', t: 'Viharos szél', d: 'Széllökések akár ' + Math.round(Math.max(...idx.map((k) => h.wind_gusts_10m[k]))) + ' km/h – ' + at(i) + '-tól' });
+  if ((i = first((k) => [66, 67].includes(h.weather_code[k]))) != null) out.push({ ic: '🧊', t: 'Ónos eső', d: at(i) + ' körül – csúszós utak!' });
+  if ((i = first((k) => h.weather_code[k] >= 95)) != null) out.push({ ic: '⛈️', t: 'Zivatar', d: at(i) + ' körül' });
+  const snow = idx.reduce((s, k) => s + (h.snowfall[k] || 0), 0); if (snow >= 5) out.push({ ic: '❄️', t: 'Havazás', d: 'Kb. ' + Math.round(snow) + ' cm hó 24 órán belül' });
+  const rain = idx.reduce((s, k) => s + (h.precipitation[k] || 0), 0); if (rain >= 25 && !out.some((x) => x.t === 'Zivatar')) out.push({ ic: '🌧️', t: 'Sok csapadék', d: 'Kb. ' + Math.round(rain) + ' mm 24 órán belül' });
+  const tmax = Math.max(...idx.map((k) => h.temperature_2m[k])), tmin = Math.min(...idx.map((k) => h.temperature_2m[k]));
+  if (tmax >= 33) out.push({ ic: '🥵', t: 'Hőség', d: 'Akár ' + Math.round(tmax) + ' °C' }); if (tmin <= -10) out.push({ ic: '🥶', t: 'Erős fagy', d: 'Akár ' + Math.round(tmin) + ' °C' });
+  return out;
+}
+async function loadWxAlerts() {
+  if (!WX) { wxAlerts = []; return; }
+  try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + WX.lat + '&longitude=' + WX.lon + '&hourly=temperature_2m,wind_gusts_10m,weather_code,snowfall,precipitation&forecast_days=2&timezone=Europe%2FBudapest'); if (r.ok) { wxAlerts = alertsFrom4(await r.json()); if (view === 'news' && tab === 'all' && $('#wxAl')) $('#wxAl').outerHTML = wxAlertHTML(); } } catch (e) {}
+}
+const wxAlertHTML = () => '<div id="wxAl">' + wxAlerts.map((a) => '<div class="wxal" data-open="wx"><span>' + a.ic + '</span><div><b>' + esc(a.t) + (WX ? ' – ' + esc(WX.name) : '') + '</b><small>' + esc(a.d) + '</small></div></div>').join('') + '</div>';
+loadWxAlerts(); setInterval(() => { if (!document.hidden) loadWxAlerts(); }, 30 * 60e3);
+const _wxPanel = EXTRA_PANELS.wx;
+EXTRA_PANELS.wx = () => _wxPanel() + '<h4 class="st">Riasztás</h4>' + sw4('wxNotif', '⚠️ Időjárás-riasztás értesítésben', S.wxNotif, 'Viharos szél, ónos eső, zivatar, sok hó vagy eső, hőség, erős fagy – a következő 24 órára. Kell hozzá a ☁️ Szinkronizálás.') + syncLine();
+// a város a szinkronba is bekerül (a szerver ehhez küld riasztást)
+document.addEventListener('click', (e) => { if (e.target.closest('[data-wx]') || e.target.closest('#wxDel')) setTimeout(() => { S.wx = WX || null; saveSettings(); loadWxAlerts(); }, 50); });
+
+// ---------- 📈 Portfólió-grafikon ----------
+function pfSnapshot() {
+  if (!PF.length) return; const c = pfCalc(); if (!c.val) return;
+  let hist = {}; try { hist = JSON.parse(localStorage.getItem('hirapp-pfhist') || '{}'); } catch (e) {}
+  hist[new Date().toLocaleDateString('en-CA')] = Math.round(c.val);
+  const ks = Object.keys(hist).sort(); while (ks.length > 800) delete hist[ks.shift()];
+  localStorage.setItem('hirapp-pfhist', JSON.stringify(hist));
+}
+setTimeout(pfSnapshot, 4000); setInterval(() => { if (!document.hidden) pfSnapshot(); }, 15 * 60e3);
+let pfRange = '1mo';
+async function pfSeries(range) {
+  let ch = {}; try { ch = (await getRaw('charts.json', 10 * 60e3)).charts || {}; } catch (e) {}
+  const per = []; let missing = 0;
+  for (const h of PF) {
+    const q = curQuotes().find((x) => x.name === h.name), m = q && toHUF(q.unit), c = q && ch[q.sym];
+    const pts = c && (c[range] || (range === '1y' ? c['1mo'] : null) || c['5d']);
+    if (!q || m == null || !pts || !pts.length) { missing++; continue; }
+    per.push(pts.map(([t, v]) => [t, v * h.qty * m]));
+  }
+  if (!per.length) return { pts: [], missing };
+  // napi bontás, minden tételt a saját utolsó ismert értékével viszünk tovább
+  const days = [...new Set(per.flatMap((p) => p.map(([t]) => new Date(t * 1000).toLocaleDateString('en-CA'))))].sort();
+  const pts = days.map((d) => [d, per.reduce((s, p) => { let v = null; for (const [t, x] of p) { if (new Date(t * 1000).toLocaleDateString('en-CA') <= d) v = x; else break; } return s + (v != null ? v : p[0][1]); }, 0)]);
+  let hist = {}; try { hist = JSON.parse(localStorage.getItem('hirapp-pfhist') || '{}'); } catch (e) {}
+  return { pts, missing, hist };
+}
+function lineSVG(pts) {
+  if (pts.length < 2) return '<p style="color:var(--tx2);font-size:13px">Ehhez az időszakhoz még kevés az adat.</p>';
+  const W = 600, H = 170, ys = pts.map((p) => p[1]), mn = Math.min(...ys), mx = Math.max(...ys), sp = mx - mn || 1;
+  const xy = pts.map((p, i) => [i / (pts.length - 1) * W, H - 12 - (p[1] - mn) / sp * (H - 30)]);
+  const up = ys[ys.length - 1] >= ys[0], col = up ? 'var(--up)' : 'var(--down)';
+  const d = xy.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="pfsvg" preserveAspectRatio="none"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (up ? '#2bb673' : '#e5484d') + '" stop-opacity=".28"/><stop offset="1" stop-color="' + (up ? '#2bb673' : '#e5484d') + '" stop-opacity="0"/></linearGradient></defs><path d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + ' Z" fill="url(#pfg)"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>' +
+    '<div class="pfaxis"><span>' + new Date(pts[0][0]).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }) + '</span><span>min ' + huf(mn) + ' · max ' + huf(mx) + '</span><span>' + new Date(pts[pts.length - 1][0]).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }) + '</span></div>';
+}
+async function renderPfChart() {
+  const box = $('#pfChart'); if (!box) return;
+  const { pts, missing, hist } = await pfSeries(pfRange);
+  let use = pts;
+  if (pfRange === 'all' || !pts.length) use = Object.entries(hist || {}).sort();
+  const ch = use.length >= 2 ? (use[use.length - 1][1] / use[0][1] - 1) * 100 : null;
+  box.innerHTML = '<div class="seg pfseg">' + [['5d', '5 nap'], ['1mo', '1 hónap'], ['1y', '1 év'], ['all', 'Saját napló']].map(([k, t]) => '<button data-pfr="' + k + '" class="' + (pfRange === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' +
+    (ch != null ? '<p style="margin:4px 0;font-weight:800" class="' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(2).replace('.', ',') + '% ebben az időszakban</p>' : '') + lineSVG(use) +
+    '<p class="note" style="text-align:left;margin-top:4px">' + (pfRange === 'all' ? 'A „Saját napló” az app megnyitásakor naponta elmentett értékekből áll.' : 'Becslés a mai darabszámokkal és devizaárfolyammal.') + (missing ? ' ' + missing + ' tételhez nincs grafikon-adat.' : '') + '</p>';
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-pfr]'); if (b) { pfRange = b.dataset.pfr; renderPfChart(); } });
+const _pfAfter = EXTRA_AFTER.pf;
+EXTRA_AFTER.pf = async () => { if (_pfAfter) await _pfAfter(); const body = $('#panelBody'); if (PF.length && body && !$('#pfChart')) { const d = document.createElement('div'); d.id = 'pfChart'; d.className = 'pfchart'; const first = body.querySelector('h4.st'); first ? first.after(d) : body.prepend(d); } renderPfChart(); };
+
+// ---------- 📖 Sztori nézet ----------
+let story = null;
+function openStory() {
+  const cl = topClusters().slice(0, 10); if (!cl.length) return toast('Még nincs elég hír');
+  story = { i: 0, cl, timer: null };
+  let el = $('#story'); if (!el) { el = document.createElement('div'); el.id = 'story'; document.body.appendChild(el); }
+  el.className = 'story open'; drawStory();
+}
+function drawStory() {
+  const el = $('#story'), s = story; if (!s) return;
+  const c = s.cl[s.i], it = c.items[0], grad = ['#2b5876,#4e4376', '#614385,#516395', '#134e5e,#71b280', '#c94b4b,#4b134f', '#1f4037,#99f2c8', '#373b44,#4286f4', '#ee0979,#ff6a00', '#0f2027,#2c5364', '#42275a,#734b6d', '#16222a,#3a6073'][s.i % 10];
+  el.style.background = 'linear-gradient(160deg,' + grad + ')';
+  el.innerHTML = '<div class="bars">' + s.cl.map((_, i) => '<i class="' + (i < s.i ? 'done' : i === s.i ? 'cur' : '') + '"></i>').join('') + '</div><button class="sx" data-sx>✕</button>' +
+    '<div class="sbody"><div class="snum">' + (s.i + 1) + ' / ' + s.cl.length + ' · ' + (SEC_IC[it.sec] || '📰') + '</div><h2>' + esc(it.title) + '</h2>' + (it.d ? '<p>' + esc(String(it.d).slice(0, 260)) + '</p>' : '') +
+    '<div class="ssrc">' + c.items.map((x) => esc(x.source)).slice(0, 5).join(' · ') + ' · ' + ago(new Date(c.t).toISOString()) + '</div><a class="sopen" href="' + esc(it.link) + '" target="_blank" rel="noopener">Cikk megnyitása ↗</a></div><div class="snav l" data-sp="-1"></div><div class="snav r" data-sp="1"></div>';
+  clearTimeout(s.timer); s.timer = setTimeout(() => stepStory(1), 7000);
+}
+function stepStory(d) { if (!story) return; story.i += d; if (story.i < 0) story.i = 0; if (story.i >= story.cl.length) return closeStory(); drawStory(); }
+function closeStory() { if (story) clearTimeout(story.timer); story = null; const el = $('#story'); if (el) el.className = 'story'; }
+document.addEventListener('click', (e) => { if (e.target.closest('[data-sx]')) closeStory(); else { const n = e.target.closest('[data-sp]'); if (n) stepStory(+n.dataset.sp); else if (e.target.closest('[data-story]')) openStory(); } });
+document.addEventListener('keydown', (e) => { if (!story) return; if (e.key === 'ArrowRight') stepStory(1); else if (e.key === 'ArrowLeft') stepStory(-1); else if (e.key === 'Escape') closeStory(); });
+let stX = null; document.addEventListener('touchstart', (e) => { if (story) stX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', (e) => { if (story && stX != null) { const dx = e.changedTouches[0].clientX - stX; if (Math.abs(dx) > 50) stepStory(dx < 0 ? 1 : -1); stX = null; } }, { passive: true });
+
+// ---------- 🎧 Hangos reggeli brief ----------
+let briefOn = false;
+function speakBrief() {
+  if (!('speechSynthesis' in window)) return toast('Ez a készülék nem támogatja a felolvasást');
+  if (briefOn) { speechSynthesis.cancel(); briefOn = false; updBriefBtn(); return; }
+  const parts = [greeting() + '! Ma ' + new Date().toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }) + ' van.'];
+  if (wxData && wxData.current && WX) { const c = wxData.current, d = wxData.daily; parts.push(WX.name + ': most ' + Math.round(c.temperature_2m) + ' fok, ' + WMO(c.weather_code)[1] + '. Ma ' + Math.round(d.temperature_2m_min[0]) + ' és ' + Math.round(d.temperature_2m_max[0]) + ' fok között' + (d.precipitation_probability_max[0] >= 40 ? ', ' + d.precipitation_probability_max[0] + ' százalék eséllyel esik.' : '.')); }
+  wxAlerts.forEach((a) => parts.push('Figyelem: ' + a.t + '. ' + a.d));
+  const q = (n) => curQuotes().find((x) => x.name === n), say = (x) => (x.chg >= 0 ? 'plusz ' : 'mínusz ') + Math.abs(x.chg).toFixed(1).replace('.', ',') + ' százalék';
+  const bux = q('BUX'), eur = q('EUR/HUF');
+  if (bux && bux.chg != null) parts.push('A BUX ' + say(bux) + '.'); if (eur) parts.push('Az euró ' + eur.price.toFixed(1).replace('.', ',') + ' forint.');
+  if (PF.length) { const c = pfCalc(); parts.push('A portfóliód ' + Math.round(c.val / 1000) + ' ezer forint, ma ' + (c.day >= 0 ? 'plusz ' : 'mínusz ') + Math.abs(Math.round(c.day)) + ' forint.'); }
+  const top = topClusters().slice(0, 5);
+  if (top.length) { parts.push('A legfontosabb hírek.'); top.forEach((c, i) => parts.push((i + 1) + '. ' + c.items[0].title)); }
+  if (doc && doc.headline) parts.push((doc.kind === 'reggel' ? 'A reggeli' : 'Az esti') + ' összefoglaló szerint: ' + doc.headline);
+  parts.push('Szép napot!');
+  const voices = speechSynthesis.getVoices(), hu = voices.find((v) => /^hu/i.test(v.lang));
+  speechSynthesis.cancel(); briefOn = true; updBriefBtn();
+  parts.forEach((txt, i, arr) => { const u = new SpeechSynthesisUtterance(txt); u.lang = 'hu-HU'; if (hu) u.voice = hu; u.rate = 1.02; if (i === arr.length - 1) u.onend = () => { briefOn = false; updBriefBtn(); }; speechSynthesis.speak(u); });
+  if (!hu && voices.length) toast('Nincs magyar hang a készüléken – a Beállítások → Szövegfelolvasás menüben telepíthetsz');
+}
+const updBriefBtn = () => document.querySelectorAll('[data-brief]').forEach((b) => (b.innerHTML = briefOn ? '⏹️ Leállítás' : '🎧 Hallgasd meg'));
+document.addEventListener('click', (e) => { if (e.target.closest('[data-brief]')) speakBrief(); });
+
+// ---------- kezdőlap kiegészítése: riasztás, sztori + brief gombok, közlekedés/sport/pénz mini-kártyák ----------
+const _homeHTML = homeHTML;
+let miniTraffic = null, miniSport = null, miniMoney = null;
+async function loadMini() {
+  try { miniTraffic = (await getRaw('kozlekedes.json', 5 * 60e3)).items || []; } catch (e) {}
+  try { miniSport = await getRaw('sport.json', 5 * 60e3); } catch (e) {}
+  try { miniMoney = await getRaw('penz.json', 30 * 60e3); } catch (e) {}
+  if (view === 'news' && tab === 'all' && $('#mini4')) $('#mini4').outerHTML = mini4HTML();
+}
+function mini4HTML() {
+  let h = '';
+  const tr = (miniTraffic || []).filter((x) => S.traffic.words.some((w) => kwMatch(x.title, w)) && Date.now() - Date.parse(x.t) < 6 * 3600e3);
+  if (tr.length) h += '<div class="mini" data-open="traffic"><span>🚗</span><div><b>' + esc(tr[0].title) + '</b><small>' + (tr.length > 1 ? '+' + (tr.length - 1) + ' további közlekedési hír · ' : '') + ago(tr[0].t) + '</small></div></div>';
+  if (miniSport) { const ev = Object.entries(miniSport.leagues || {}).filter(([k]) => S.sport.leagues.includes(k)).flatMap(([, L]) => L.events); const live = ev.filter((e) => e.state === 'in' && (isMine(e) || !S.sport.teams.length)).slice(0, 2), mine = ev.filter((e) => isMine(e) && e.state === 'pre').slice(0, 1);
+    if (live.length || mine.length) h += '<div class="mini" data-open="sport"><span>⚽</span><div>' + live.map((e) => '<b><span class="livedot"></span>' + esc(e.home) + ' ' + esc(e.hs) + '–' + esc(e.as) + ' ' + esc(e.away) + '</b>').join('') + mine.map((e) => '<b>' + esc(e.home) + ' – ' + esc(e.away) + '</b><small>' + day4(e.t) + ' ' + hm4(e.t) + '</small>').join('') + '</div></div>'; }
+  const nx = MNB4.find((x) => x >= new Date().toLocaleDateString('en-CA')); if (nx) { const dd = Math.round((Date.parse(nx) - Date.parse(new Date().toLocaleDateString('en-CA'))) / 86400e3); if (dd <= 3) h += '<div class="mini" data-open="money"><span>🏦</span><div><b>MNB kamatdöntés ' + (dd === 0 ? 'MA 14:00' : dd + ' nap múlva') + '</b></div></div>'; }
+  return '<div id="mini4">' + h + '</div>';
+}
+homeHTML = function () {
+  const h = _homeHTML(), i = h.indexOf('<div class="dashrow">');
+  const extra = wxAlertHTML() + '<div class="actrow"><button class="act" data-story>📖 A nap 10 híre</button><button class="act" data-brief>' + (briefOn ? '⏹️ Leállítás' : '🎧 Hallgasd meg') + '</button></div>';
+  const withTop = i >= 0 ? h.slice(0, i) + extra + h.slice(i) : extra + h;
+  const j = withTop.indexOf('<section class="sec foryou">') >= 0 ? withTop.indexOf('<section class="sec foryou">') : withTop.indexOf('<section class="sec">');
+  return j >= 0 ? withTop.slice(0, j) + mini4HTML() + withTop.slice(j) : withTop + mini4HTML();
+};
+loadMini(); setInterval(() => { if (!document.hidden) loadMini(); }, 5 * 60e3);
+
+// ---------- 💻 Gépes változat ----------
+EXTRA_PANELS.desktop = () => '<p style="font-size:14px;margin:0">Az app laptopon és asztali gépen is telepíthető, saját ablakkal és értesítésekkel. Gépen szélesebb, kétoszlopos nézet jelenik meg.</p>' +
+  '<h4 class="st">Telepítés Windows-on (Chrome vagy Edge)</h4><ol class="steps"><li>Nyisd meg ezt az oldalt Chrome-ban vagy Edge-ben: <b>' + esc(location.origin + location.pathname) + '</b></li><li>A címsor jobb szélén kattints a <b>Telepítés</b> ikonra (monitor lefelé nyíllal), vagy: ⋮ menü → <b>Mentés és megosztás → Oldal telepítése alkalmazásként</b> (Edge: … → <b>Alkalmazások → Webhely telepítése alkalmazásként</b>).</li><li>Megjelenik a Start menüben és az asztalon, saját ablakban indul.</li></ol>' +
+  '<h4 class="st">Értesítések a gépen</h4><ol class="steps"><li>A telepített appban: ☰ Több → 🔔 Értesítések és szűrők → <b>Értesítések bekapcsolása</b>.</li><li>A kapott kódot tedd a GitHubon a <b>PUSH_CONFIG</b> titokba a telefonod kódja mellé: <code>[ telefon kódja , gép kódja ]</code>.</li><li>Windows: Beállítások → Rendszer → Értesítések – legyen engedélyezve a Chrome/Edge.</li></ol>' +
+  '<p class="note" style="text-align:left">Firefoxban az oldal ugyanúgy működik, de telepíteni (saját ablakba) csak Chrome-mal vagy Edge-dzsel lehet.</p>' + (deferredPrompt4 ? '<button class="btn" id="instNow">💻 Telepítés most</button>' : '');
+let deferredPrompt4 = null; window.addEventListener('beforeinstallprompt', (e) => { deferredPrompt4 = e; });
+document.addEventListener('click', async (e) => { if (e.target.closest('#instNow') && deferredPrompt4) { deferredPrompt4.prompt(); deferredPrompt4 = null; } });
+
+// ---------- 🔁 Automatikus értesítés-frissítés ----------
+// Ha a telefon értesítési feliratkozása lejár vagy megváltozik, az app magától újra feliratkozik ugyanazzal a kulccsal,
+// és (GitHub-kulccsal) titkosítva feltölti az újat – a szerver onnantól azt használja, a PUSH_CONFIG-ot nem kell cserélni.
+const pubHash = async (pub) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pub))).slice(0, 16);
+async function uploadSub(sub) {
+  const ri = repoInfo(); if (!ghToken() || !ri) return false;
+  const k = JSON.parse(localStorage.getItem('hirapp-vapid') || 'null'); if (!k) return false;
+  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k.priv)), 'AES-GCM', false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ sub: sub.toJSON(), t: Date.now() }))));
+  const blob = new Uint8Array(iv.length + ct.length); blob.set(iv); blob.set(ct, iv.length);
+  const base = '/repos/' + ri.owner + '/' + ri.repo, path = 'sub-' + (await pubHash(k.pub)) + '.enc';
+  if (!(await gh(base + '/branches/beallitasok'))) { const main = await gh(base + '/git/ref/heads/main'); await gh(base + '/git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/beallitasok', sha: main.object.sha }) }); }
+  const ex = await gh(base + '/contents/' + path + '?ref=beallitasok');
+  await gh(base + '/contents/' + path, { method: 'PUT', body: JSON.stringify({ message: 'Értesítési kód frissítése', branch: 'beallitasok', content: btoa(btoa(String.fromCharCode(...blob))), ...(ex ? { sha: ex.sha } : {}) }) });
+  return true;
+}
+let subWarn = null;   // ha nincs GitHub-kulcs és megváltozott a kód: figyelmeztetés
+async function checkSub(force) {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted') return;
+    const k = JSON.parse(localStorage.getItem('hirapp-vapid') || 'null'); if (!k) return;
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (force && sub) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(k.pub) });
+    const ep = sub.endpoint, known = localStorage.getItem('hirapp-sub-known');
+    if (!known) { localStorage.setItem('hirapp-sub-known', ep); return; }   // első alkalom: a mostani kód az ismert
+    if (known === ep && localStorage.getItem('hirapp-sub-up') !== 'pending') return;
+    // megváltozott a kód
+    if (await uploadSub(sub).catch(() => false)) { localStorage.setItem('hirapp-sub-known', ep); localStorage.removeItem('hirapp-sub-up'); subWarn = null; syncSettings(); toast('🔁 Értesítések frissítve – nem kell a PUSH_CONFIG-ot cserélni'); }
+    else { localStorage.setItem('hirapp-sub-up', 'pending'); subWarn = { cfg: JSON.stringify({ vapidPublic: k.pub, vapidPrivate: k.priv, sub: sub.toJSON() }) }; showSubWarn(); }
+  } catch (e) { console.warn('checkSub', e); }
+}
+function showSubWarn() {
+  if (!subWarn || $('#subWarn')) return;
+  const d = document.createElement('div'); d.id = 'subWarn'; d.className = 'subwarn';
+  d.innerHTML = '<b>🔔 Megváltozott a telefon értesítési kódja</b><small>Hogy továbbra is kapj értesítést: másold ki az új kódot, és cseréld le vele a régit a GitHubon a PUSH_CONFIG titokban. Ha megadod a ☁️ Szinkronizálásnál a GitHub-kulcsot, ezt ezentúl az app magától elintézi.</small><div class="row"><button class="btn" id="swCopy" style="margin:4px 0">📋 Új kód másolása</button><button class="btn sec2" id="swOk" style="margin:4px 0">Kész</button></div>';
+  $('main').prepend(d);
+}
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('#swCopy') && subWarn) { try { await navigator.clipboard.writeText(subWarn.cfg); toast('Kimásolva'); } catch (x) { prompt('Másold ki:', subWarn.cfg); } }
+  if (e.target.closest('#swOk')) { const ep = (await (await navigator.serviceWorker.ready).pushManager.getSubscription() || {}).endpoint; if (ep) localStorage.setItem('hirapp-sub-known', ep); localStorage.removeItem('hirapp-sub-up'); subWarn = null; const w = $('#subWarn'); if (w) w.remove(); }
+  if (e.target.closest('#subRefresh')) { toast('Frissítés…'); localStorage.setItem('hirapp-sub-up', 'pending'); await checkSub(true); renderPush && renderPush(); }
+});
+// a PUSH_CONFIG kód másolásakor ez lesz az „ismert” kód
+document.addEventListener('click', async (e) => { if (e.target.closest('#copyCfg')) { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { localStorage.setItem('hirapp-sub-known', s.endpoint); localStorage.removeItem('hirapp-sub-up'); } } });
+setTimeout(() => checkSub(false), 2500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSub(false); });
+// az Értesítések panelen: kézi frissítés gomb
+const _renderPush = renderPush;
+renderPush = async function (cfgText) { await _renderPush(cfgText); const box = $('#pushBox'); if (box && box.querySelector('#pushOff')) box.insertAdjacentHTML('beforeend', '<button class="btn sec2" id="subRefresh">🔁 Értesítések újraindítása (ha nem jönnek)</button><p style="color:var(--tx2);font-size:12px">' + (ghToken() ? '✓ GitHub-kulcs megadva: ha a telefon kódja megváltozik, az app magától frissíti.' : 'Tipp: add meg a ☁️ Szinkronizálásnál a GitHub-kulcsot, így a kód változásakor nem kell a PUSH_CONFIG-ot kézzel cserélni.') + '</p>'); };
+
+// ---------- értesítésből nyitás (#sport, #idojaras, #kozlekedes, #penz) ----------
+const HASH4 = { '#sport': 'sport', '#idojaras': 'wx', '#kozlekedes': 'traffic', '#penz': 'money' };
+if (HASH4[location.hash]) setTimeout(() => openPanel(HASH4[location.hash]), 500);
+
+// új csempék
+TILES.splice(0, 0, ['traffic', '🚗', 'Közlekedés'], ['sport', '⚽', 'Sport'], ['money', '💸', 'Pénztárca']);
+TILES.push(['desktop', '💻', 'Gépre telepítés']);
 
 </script>
 </body>
