@@ -285,7 +285,7 @@ async function notify(doc) {
 }
 
 const bpHour = () => +new Date().toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).slice(0, 2);
-module.exports = { STATUS, FEEDS, SECTIONS, QUOTES, readFeeds, readQuotes, sendPush, sendPushDevice, pushConfigs, get };
+module.exports = { claudeJSON, AI_KEY, STATUS, FEEDS, SECTIONS, QUOTES, readFeeds, readQuotes, sendPush, sendPushDevice, pushConfigs, get };
 if (require.main === module) (async () => {
   let mode = (process.argv[2] || 'auto').toLowerCase();
   if (mode === 'auto') {

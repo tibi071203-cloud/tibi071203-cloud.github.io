@@ -20,6 +20,8 @@ const RUN_MS = (+process.env.FUTASI_PERC || 4.5) * 60e3;
 const STEP_MS = (+process.env.LEPES_MP || 60) * 1e3;
 const MAX_PER_ROUND = 15;
 const E = require('./extra4.js');
+const E5 = require('./extra5.js');
+const { claudeJSON, AI_KEY } = require('./gen.js');
 const ICON = { ...Object.fromEntries(SECTIONS.map(([k, ic]) => [k, ic])), own: '⭐' };
 const bpNow = () => { const d = new Date(), f = (o) => d.toLocaleString('en-GB', { timeZone: 'Europe/Budapest', ...o }); return { date: d.toLocaleDateString('en-CA', { timeZone: 'Europe/Budapest' }), h: +f({ hour: '2-digit', hour12: false }).slice(0, 2), m: +f({ minute: '2-digit' }), dow: f({ weekday: 'short' }) }; };
 const ERRORS = [];
@@ -92,7 +94,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   const seenSet = new Set(st.seen);
   const cfgs = pushConfigs();
   let settings = new Map(), latest = [], quotes = null, calendar = null, charts = null, macro = null, polls = null, round = 0;
-  let traffic = null, money = null, sport = null;
+  let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null;
   // a korábban közzétett adatok visszatöltése (így a ritkán frissülők nem tűnnek el, és nem kell mindent újra letölteni)
   const prevFile = async (name) => {
     try {
@@ -109,6 +111,9 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   { const x = await prevFile('kozlekedes.json'); if (x) traffic = x.items || null; }
   { const x = await prevFile('penz.json'); if (x) { money = x; delete money.updated; } }
   { const x = await prevFile('sport.json'); if (x) { sport = x; delete sport.updated; } }
+  { const x = await prevFile('nevnap.json'); if (x) { nevnap = x; delete nevnap.updated; } }
+  { const x = await prevFile('lotto.json'); if (x) { lotto = x.draws || null; } }
+  { const x = await prevFile('magyarazat.json'); if (x) { magyar = x.items || null; } }
   const due = (k, ms) => !st.times[k] || Date.now() - st.times[k] > ms;
 
   for (;;) {
@@ -303,6 +308,53 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         }
       }
 
+      // ================= 6. kör: névnapok, ma történt, lottó, „magyarázd el” =================
+      {
+        const nowMs = Date.now(), today = E.bpDate(), hm = E.bpHM();
+        const devs = cfgs.map((c) => ({ c, s: settings.get(B.deviceId(c)) || B.merge(null) }));
+        st.sent = st.sent || {}; const once = (k) => { if (st.sent[k]) return false; st.sent[k] = nowMs; return true; };
+        // névnapok + ma történt (6 óránként, és napváltáskor)
+        if (!st.times.wiki || nowMs - st.times.wiki >= 6 * 3600e3 || st.times.wikiDay !== today) {
+          st.times.wiki = nowMs; st.times.wikiDay = today;
+          try { const r = await E5.readDays(nevnap && nevnap.days); nevnap = { days: r.days, history: r.history || (nevnap && nevnap.history) || null }; } catch (e) { logErr('Névnap: ' + e.message); }
+        }
+        // névnap-emlékeztető reggel 7:30 után
+        const tk = E5.bpParts(new Date()).key, td = nevnap && nevnap.days && nevnap.days[tk];
+        if (td && hm >= 7 * 60 + 30) for (const d of devs) {
+          if (!d.s.nameNotif || !d.s.names.length) continue;
+          const all = td.main.concat(td.other).map(E.fold), who = d.s.names.filter((n) => all.includes(E.fold(n.split(/\s+/)[0])));
+          if (who.length && once('nev-' + B.deviceId(d.c) + '-' + today)) await sendPushDevice(d.c, [{ title: '🎂 Ma névnapja van: ' + who.join(', '), body: 'Ne felejtsd el felköszönteni! (Mai névnapok: ' + td.main.join(', ') + ')', url: APP, tag: 'nev-' + today }], 10 * 3600);
+        }
+        // lottó (30 percenként)
+        if (!st.times.lotto || nowMs - st.times.lotto >= 29 * 60e3) {
+          st.times.lotto = nowMs;
+          try {
+            const L = await E5.readLotto(); lotto = { ...(lotto || {}), ...L };
+            st.lotto = st.lotto || {}; const init = !st.seenX || !st.seenX._lottoInit; st.seenX = st.seenX || {}; st.seenX._lottoInit = 1;
+            for (const [k, dr] of Object.entries(L)) {
+              const isNew = st.lotto[k] && st.lotto[k] !== dr.key; st.lotto[k] = dr.key;
+              if (init || !isNew || Date.now() - Date.parse(dr.date || today) > 3 * 86400e3) continue;
+              for (const d of devs) {
+                if (!d.s.lotto[k]) continue;
+                const h = E5.lottoHits(dr, d.s.lotto.my[k]);
+                await sendPushDevice(d.c, [{ title: '🎰 ' + dr.name + ' nyerőszámai (' + dr.week + '. hét)', body: dr.nums.join(', ') + (dr.extra.length ? ' + ' + dr.extra.join(', ') : '') + (h != null ? ' · Neked ' + h + ' találatod van' + (h >= 2 ? '! 🎉' : '.') : ''), url: APP + '#lotto', tag: 'lotto-' + k }], 12 * 3600);
+              }
+            }
+          } catch (e) { logErr('Lottó: ' + e.message); }
+        }
+        // „Magyarázd el” – csak ha van Claude API-kulcs (30 percenként, a 4 legfontosabb új eseményre)
+        if (AI_KEY && (!st.times.ai || nowMs - st.times.ai >= 29 * 60e3)) {
+          st.times.ai = nowMs;
+          try {
+            const since = nowMs - 24 * 3600e3, cl = [];
+            for (const it of latest) { if (Date.parse(it.t) < since) continue; const tk2 = tokens(it.title), c = cl.find((x) => similar(x.tk, tk2)); if (c) { if (!c.items.some((y) => y.source === it.source)) c.items.push(it); } else cl.push({ tk: tk2, items: [it] }); }
+            cl.sort((a, b) => b.items.length - a.items.length);
+            magyar = await E5.explainTop(cl.slice(0, 12), magyar, claudeJSON);
+            STATUS.feeds['Magyarázd el (Claude)'] = { ok: true, n: Object.keys(magyar || {}).length, t: nowMs };
+          } catch (e) { STATUS.feeds['Magyarázd el (Claude)'] = { ok: false, err: String(e.message).slice(0, 80), t: nowMs }; }
+        }
+      }
+
       // tőzsdezárás-összegzés hétköznap 17:10 és 17:59 között (egyszer naponta)
       const bp = bpNow();
       if (quotes && !['Sat', 'Sun'].includes(bp.dow) && bp.h === 17 && bp.m >= 10 && st.times.closeDay !== bp.date) {
@@ -344,6 +396,9 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
       if (traffic) files['kozlekedes.json'] = { updated: now, items: traffic };
       if (money) files['penz.json'] = { updated: now, ...money, nextMNB: E.nextMNB() };
       if (sport) files['sport.json'] = { updated: now, ...sport };
+      if (nevnap) files['nevnap.json'] = { updated: now, ...nevnap };
+      if (lotto) files['lotto.json'] = { updated: now, draws: lotto };
+      if (magyar) files['magyarazat.json'] = { updated: now, items: magyar };
       if (STATUS.pushOk) st.pushOk = STATUS.pushOk;
       files['allapot.json'] = { updated: now, stateOk: !firstRun0, devs: Object.fromEntries(cfgs.map((c) => [B.deviceId(c), { ...(st.dev[B.deviceId(c)] || {}), ...(c._refreshed ? { refreshed: c._refreshed } : {}) }])), lastRound: lastRound, pushErr: STATUS.pushErr || (Object.values(st.dev).map((d) => d.err).filter(Boolean).sort((a, b) => b.t - a.t)[0] || null), pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
         data: { hirek: latest.length, arfolyam: quotes ? quotes.length : 0, grafikon: charts ? Object.keys(charts).length : 0, naptar: calendar ? calendar.length : 0, mutatok: macro ? macro.length : 0, kutatasok: polls ? polls.polls.length : 0 } };

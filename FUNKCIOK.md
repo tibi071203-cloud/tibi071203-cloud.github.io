@@ -85,3 +85,15 @@ Ha a kulcs lejár, készíts egy újat, és illeszd be ugyanide.
 |---|---|
 | **☰ Több** | Csoportokba rendezve: ⭐ Kedvencek, 📰 Hírek, 💰 Pénz, 🌍 Mindennapok, ⚙️ Beállítások. Felül kereső (pl. „benzin” → Pénztárca, „foci” → Sport). **Tartsd lenyomva** a csempét (gépen jobb klikk), hogy kedvenc legyen. |
 | **☰ Több → 🏠 Kezdőlap és sáv** (vagy ✏️ a kezdőlapon a köszönés mellett) | Kezdőlap kártyáinak ki-be kapcsolása és sorrendje (▲▼), a napi összefoglaló is elrejthető. Az alsó sáv 4. gombja („Mentett”) lecserélhető bármelyik menüpontra (pl. Sport, Portfólió). |
+
+## 6. kör
+
+| Hol | Mit tud | Mire figyelj |
+|---|---|---|
+| **🎂 Névnapok** (Több → Mindennapok, + kezdőlap) | Mai és a következő 7 nap névnapjai; ismerősök listája – reggel 7:30 után értesítés, ha valamelyiküknek névnapja van. | Forrás: magyar Wikipédia. Az értesítéshez ☁️ Szinkronizálás kell. |
+| **🏖️ Ünnepek** (+ kezdőlap) | Munkaszüneti napok visszaszámlálóval, hosszú hétvégék, ledolgozós szombatok. | A következő évi áthelyezéseket a rendelet megjelenése után kell frissíteni. |
+| **🎰 Lottó** (+ kezdőlap a sorsolás után) | Ötöslottó, Hatoslottó, Eurojackpot nyerőszámai, saját számaid találatai (zöld golyó), értesítés a sorsolás után. | Forrás: Szerencsejáték Zrt. eredményfájljai. Alapból csak az Ötöslottó értesítés van bekapcsolva. |
+| **📅 Naptárba** | Meccsek, F1, MNB-döntés, ünnepek, ismerősök névnapja mellett 📅 gomb: Google Naptár vagy .ics fájl (iPhone, Samsung, Outlook). | |
+| **🖼️ Megosztás képként** | A sztori nézetben és a „Legfontosabb” listában: szép képkártya a hírről, Messengerre/Instára küldhető. | |
+| **📜 Ma történt** (+ kezdőlap) | Történelmi események az adott napon, magyar vonatkozásúak előre. | Forrás: magyar Wikipédia. |
+| **🤖 Magyarázd el** | A legfontosabb eseményekhez 3–4 mondatos háttér-magyarázat (sztori nézet, Legfontosabb lista). | Csak Claude API-kulccsal működik (ANTHROPIC_API_KEY titok + 1 sor a friss.yml-be). Kb. 1–2 Ft hírenként. |

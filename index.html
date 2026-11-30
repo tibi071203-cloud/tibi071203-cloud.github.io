@@ -265,6 +265,22 @@ ol.steps{padding-left:20px;font-size:14px;line-height:1.5}ol.steps li{margin:4px
 .greet .ibtn{font-size:16px}
 .hcfg .del{width:34px;color:var(--tx2)}.hcfg .del[disabled]{opacity:.3}
 @media (min-width:700px){.more5 .tiles{grid-template-columns:repeat(4,1fr)}}
+
+/* --- 6. kör --- */
+.calb{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 7px;font-size:15px;cursor:pointer;margin-left:6px;flex:none}
+.match .calb{grid-column:4;justify-self:end;margin-top:4px}
+.match{grid-template-columns:78px 1fr 56px 1fr}
+.lotto{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.lotto .lh{display:flex;justify-content:space-between;align-items:baseline}.lotto .lh small{color:var(--tx2)}
+.balls{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+.ball{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(145deg,#fff,#dfe6f1);color:#1b2333;box-shadow:inset 0 -2px 4px rgba(0,0,0,.15)}
+.ball.ex{background:linear-gradient(145deg,#ffe48a,#f5b800)}.ball.hit{background:linear-gradient(145deg,#5ee08f,#1f9d55);color:#fff}
+.plus{font-weight:800;color:var(--tx2)}.hits{margin:0 0 4px;font-weight:800;color:var(--up)}
+.story .sbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
+.story .sbtn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer}
+.tbtns{display:flex;gap:6px;margin-top:6px}.tb{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:650;cursor:pointer}
+.nvme{background:rgba(245,197,66,.12);border-radius:10px}
+#calSheet,#exSheet{z-index:260}
 </style>
 </head>
 <body>
@@ -1293,7 +1309,7 @@ $('#panelBody').addEventListener('change', (e) => { const t = e.target; if (t.da
 const sw4 = (path, label, on, sub, rr) => '<label class="sw"><span>' + label + (sub ? '<small style="display:block;color:var(--tx2);font-size:12px">' + sub + '</small>' : '') + '</span><input type="checkbox" data-s4="' + path + '"' + (rr ? ' data-rr="1"' : '') + (on ? ' checked' : '') + '></label>';
 const listLink = (it) => '<a class="li lnk" href="' + esc(it.link) + '" target="_blank" rel="noopener"><div class="g">' + esc(it.title) + '<small>' + esc(it.source || '') + (it.t ? ' · ' + ago(it.t) : '') + '</small></div></a>';
 const chipEditor = (id, arr, ph) => '<div class="chips">' + arr.map((w, i) => '<span class="chip">' + esc(w) + '<button data-chipdel="' + id + ':' + i + '">✕</button></span>').join('') + '</div><div class="row"><input class="inp" id="in_' + id + '" placeholder="' + ph + '"><button class="btn" data-chipadd="' + id + '" style="flex:none;width:auto;margin:4px 0">+</button></div>';
-const chipArr = (id) => id === 'tw' ? S.traffic.words : S.sport.teams;
+let chipArr = (id) => id === 'tw' ? S.traffic.words : S.sport.teams;
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-chipadd]'), d = e.target.closest('[data-chipdel]');
   if (a) { const id = a.dataset.chipadd, v = $('#in_' + id).value.trim(); if (!v) return; const arr = chipArr(id); if (!arr.some((x) => fold(x) === fold(v))) arr.push(v); saveSettings(); renderPanel(); }
@@ -1335,7 +1351,7 @@ let macroCache = null; getRaw('makro.json', 3600e3).then((m) => { macroCache = m
 let sportData = null;
 const TEAM_AL4 = { fradi: ['Ferencváros', 'Ferencvaros'], ftc: ['Ferencváros', 'Ferencvaros'], eto: ['Győr', 'Gyor'], loki: ['Debrecen', 'DVSC'], dvsc: ['Debrecen'], vidi: ['Fehérvár', 'Fehervar', 'Videoton'], ujpest: ['Újpest', 'Ujpest'], lila: ['Újpest', 'Ujpest'], pak: ['Paks'], barca: ['Barcelona'], real: ['Real Madrid'], juve: ['Juventus'], bayern: ['Bayern'], 'man utd': ['Manchester United', 'Man United'], pool: ['Liverpool'], psg: ['Paris Saint-Germain', 'PSG'], magyarorszag: ['Hungary', 'Magyarország'], valogatott: ['Hungary'] };
 const isMine = (e) => S.sport.teams.flatMap((t) => [t, ...(TEAM_AL4[fold(t).trim()] || [])]).some((t) => kwMatch(e.home + ' ' + e.away + ' ' + (e.homeFull || '') + ' ' + (e.awayFull || ''), t));
-const matchHTML = (e) => { const live = e.state === 'in', post = e.state === 'post', mine = isMine(e);
+let matchHTML = (e) => { const live = e.state === 'in', post = e.state === 'post', mine = isMine(e);
   return '<div class="match' + (live ? ' live' : '') + (mine ? ' mine' : '') + '"><div class="mt">' + (live ? '<span class="livedot"></span>' + esc(e.detail || 'élő') : post ? 'vége' : day4(e.t) + ' ' + hm4(e.t)) + '</div><div class="tm">' + (e.hl ? '<img src="' + esc(e.hl) + '" alt="" loading="lazy">' : '') + esc(e.home) + '</div><div class="sc">' + (live || post ? esc(e.hs) + ' – ' + esc(e.as) : 'vs') + '</div><div class="tm r">' + esc(e.away) + (e.al ? '<img src="' + esc(e.al) + '" alt="" loading="lazy">' : '') + '</div></div>'; };
 EXTRA_PANELS.sport = () => '<div id="spBox"><div class="skel"></div><div class="skel"></div></div>' +
   '<h4 class="st">Kedvenc csapataim</h4><p style="color:var(--tx2);font-size:13px;margin:0">Róluk jön értesítés: kezdés, gól, végeredmény.</p>' + chipEditor('st', S.sport.teams, 'pl. Fradi, Ferencváros, Real Madrid') +
@@ -1720,6 +1736,199 @@ document.addEventListener('click', (e) => {
   const o = e.target.closest('[data-open]'); if (o && o.dataset.open !== 'wx' && !o.closest('#sPanel')) openPanel(o.dataset.open);
 });
 if (view === 'news' && doc) render();
+
+
+// =====================================================================
+// 6. KÖR: névnapok, ünnepek és hosszú hétvégék, lottó, naptárba mentés, hír megosztása képként,
+// ma történt, „Magyarázd el”
+// =====================================================================
+if (!Array.isArray(S.names)) S.names = [];
+if (S.nameNotif === undefined) S.nameNotif = true;
+if (!S.lotto) S.lotto = { otos: true, hatos: false, ej: false, my: { otos: [], hatos: [], ej: [] } };
+const PARTS6 = {};
+HOME_BLOCKS.splice(2, 0, ['nameday', '🎂 Névnap'], ['holiday', '🏖️ Következő szabadnap']);
+HOME_BLOCKS.push(['history', '📜 Ma történt'], ['lotto', '🎰 Lottó-eredmény']);
+GROUPS5[2][1].push('names', 'holidays', 'lotto', 'history');
+Object.assign(TAGS5, { names: 'névnap szülinap köszöntés', holidays: 'ünnep szabadnap hosszú hétvége munkaszüneti ledolgozós szombat', lotto: 'lottó ötös hatos eurojackpot nyerőszám szelvény', history: 'ma történt évforduló történelem' });
+const isoDay = (d) => d.toLocaleDateString('en-CA');
+let NV = null, LT = null, MG = null;
+async function load6() {
+  try { NV = await getRaw('nevnap.json', 30 * 60e3); } catch (e) {}
+  try { LT = (await getRaw('lotto.json', 15 * 60e3)).draws || null; } catch (e) {}
+  try { MG = (await getRaw('magyarazat.json', 10 * 60e3)).items || null; } catch (e) {}
+  if (view === 'news' && tab === 'all' && doc) render();
+}
+load6(); setInterval(() => { if (!document.hidden) load6(); }, 15 * 60e3);
+
+// ---------- 🗓️ Naptárba mentés ----------
+function calAdd(title, start, minutes, desc) {
+  const s = new Date(start), e = new Date(s.getTime() + (minutes || 120) * 60e3), f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const allDay = minutes === 0, dOnly = (d) => isoDay(d).replace(/-/g, '');
+  const dates = allDay ? dOnly(s) + '/' + dOnly(new Date(s.getTime() + 86400e3)) : f(s) + '/' + f(e);
+  const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + dates + '&details=' + encodeURIComponent(desc || 'Napi Hírek');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Napi Hirek//HU', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@napihirek', 'DTSTAMP:' + f(new Date()), allDay ? 'DTSTART;VALUE=DATE:' + dOnly(s) : 'DTSTART:' + f(s), allDay ? 'DTEND;VALUE=DATE:' + dOnly(new Date(s.getTime() + 86400e3)) : 'DTEND:' + f(e), 'SUMMARY:' + title.replace(/[,;]/g, ' '), 'DESCRIPTION:' + (desc || '').replace(/[,;\n]/g, ' '), 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:' + title.replace(/[,;]/g, ' '), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  let el = $('#calSheet'); if (!el) { el = document.createElement('div'); el.id = 'calSheet'; el.className = 'sheet'; document.body.appendChild(el); el.addEventListener('click', (ev) => { if (ev.target === el || ev.target.closest('[data-close]')) el.classList.remove('open'); }); }
+  el.innerHTML = '<div class="box"><h3>📅 Mentés a naptárba <button class="ibtn" data-close>✕</button></h3><p style="margin:0 0 8px"><b>' + esc(title) + '</b><br><small style="color:var(--tx2)">' + (allDay ? s.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }) : s.toLocaleString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })) + '</small></p>' +
+    '<a class="btn" href="' + g + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Google Naptár</a><button class="btn sec2" id="icsDl">Naptárfájl (.ics) – iPhone, Outlook, Samsung</button><p class="note" style="text-align:left">Az .ics fájl megnyitásakor a telefon felajánlja a hozzáadást (30 perccel előtte emlékeztet).</p></div>';
+  el.classList.add('open');
+  $('#icsDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = title.replace(/[^\p{L}\p{N} ]/gu, '').slice(0, 40).trim().replace(/\s+/g, '_') + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); };
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-cal]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const d = JSON.parse(b.dataset.cal); calAdd(d.t, d.s, d.m, d.d); });
+const calBtn = (t, s, m, d) => '<button class="calb" title="Naptárba" data-cal=\'' + esc(JSON.stringify({ t, s, m, d })) + '\'>📅</button>';
+// meccsek, F1, MNB: naptár gomb
+const _matchHTML = matchHTML;
+matchHTML = (e) => { const h = _matchHTML(e); return e.state === 'pre' ? h.replace(/<\/div>$/, calBtn('⚽ ' + e.home + ' – ' + e.away, e.t, 120, 'Napi Hírek – meccs') + '</div>') : h; };
+const _sportAfter = EXTRA_AFTER.sport;
+EXTRA_AFTER.sport = async () => { await _sportAfter(); const n = sportData && sportData.f1 && sportData.f1.next; const box = $('#spBox'); if (n && box) { const d = [...box.querySelectorAll('.dash')].find((x) => x.textContent.includes(n.name)); if (d) d.insertAdjacentHTML('beforeend', calBtn('🏎️ ' + n.name, n.t, 120, n.circuit || '')); } };
+const _moneyAfter = EXTRA_AFTER.money;
+EXTRA_AFTER.money = async () => { await _moneyAfter(); const nx = MNB4.find((x) => x >= isoDay(new Date())); const d = $('#mnBox .dash'); if (nx && d) d.insertAdjacentHTML('beforeend', calBtn('🏦 MNB kamatdöntés', nx + 'T14:00:00+01:00', 30, 'A döntés 14:00-kor jelenik meg')); };
+
+// ---------- 🏖️ Ünnepek, hosszú hétvégék ----------
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
+// rendeletben kihirdetett áthelyezések (pihenőnap / ledolgozós szombat)
+const SHIFT = { 2026: { rest: { '2026-01-02': 'pihenőnap', '2026-08-21': 'pihenőnap' }, work: ['2026-01-10', '2026-08-08', '2026-12-12'] } };
+function holidays(y) {
+  const E = easter(y), add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), D = (m, d) => new Date(y, m - 1, d);
+  const l = [[D(1, 1), 'Újév'], [D(3, 15), 'Nemzeti ünnep'], [add(E, -2), 'Nagypéntek'], [E, 'Húsvétvasárnap'], [add(E, 1), 'Húsvéthétfő'], [D(5, 1), 'A munka ünnepe'], [add(E, 49), 'Pünkösdvasárnap'], [add(E, 50), 'Pünkösdhétfő'], [D(8, 20), 'Államalapítás ünnepe'], [D(10, 23), 'Nemzeti ünnep'], [D(11, 1), 'Mindenszentek'], [D(12, 24), 'Szenteste' + (y > 2026 ? ' (várhatóan)' : '')], [D(12, 25), 'Karácsony'], [D(12, 26), 'Karácsony']];
+  const r = l.map(([d, n]) => ({ d: isoDay(d), n }));
+  Object.entries((SHIFT[y] || {}).rest || {}).forEach(([d, n]) => r.push({ d, n, rest: 1 }));
+  return r.sort((a, b) => a.d.localeCompare(b.d));
+}
+function offInfo(y) {
+  const hs = holidays(y).concat(holidays(y + 1)), set = new Map(hs.map((h) => [h.d, h])), work = new Set([...((SHIFT[y] || {}).work || []), ...((SHIFT[y + 1] || {}).work || [])]);
+  const isOff = (d) => { const k = isoDay(d); if (work.has(k)) return false; return set.has(k) || d.getDay() === 0 || d.getDay() === 6; };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const next = hs.filter((h) => h.d >= isoDay(today) && new Date(h.d + 'T12:00').getDay() % 6 !== 0).slice(0, 12);
+  // hosszú hétvégék: legalább 3 egymást követő szabadnap, amiben van ünnep/pihenőnap
+  const longs = []; let d = new Date(today);
+  for (let i = 0; i < 400; i++) {
+    if (isOff(d)) { const st = new Date(d); let n = 0, hasH = false; while (isOff(d)) { if (set.has(isoDay(d))) hasH = true; n++; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); } if (n >= 3 && hasH) longs.push({ s: isoDay(st), n }); }
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  }
+  return { next, longs: longs.slice(0, 8), work: [...work].filter((x) => x >= isoDay(today)).sort() };
+}
+const dayDiff = (iso) => Math.round((new Date(iso + 'T00:00') - new Date(isoDay(new Date()) + 'T00:00')) / 86400e3);
+const huDay = (iso, o) => new Date(iso + 'T12:00').toLocaleDateString('hu-HU', o || { month: 'long', day: 'numeric', weekday: 'long' });
+EXTRA_PANELS.holidays = () => {
+  const y = new Date().getFullYear(), o = offInfo(y);
+  let h = '';
+  if (o.longs.length) { const l = o.longs[0], dd = dayDiff(l.s); h += '<div class="hero" style="background:linear-gradient(135deg,#ff8a3d,#e8452c)"><small>Következő hosszú hétvége</small><p>' + huDay(l.s, { month: 'long', day: 'numeric' }) + '-tól ' + l.n + ' nap' + (dd > 0 ? ' · ' + dd + ' nap múlva' : ' · most!') + '</p></div>'; }
+  h += '<h4 class="st">Munkaszüneti napok</h4>' + o.next.map((x) => '<div class="li"><div class="g">' + esc(x.n) + '<small>' + huDay(x.d) + ' · ' + (dayDiff(x.d) === 0 ? 'ma' : dayDiff(x.d) + ' nap múlva') + '</small></div>' + calBtn('🏖️ ' + x.n, x.d + 'T00:00:00', 0, 'Munkaszüneti nap') + '</div>').join('');
+  h += '<h4 class="st">Hosszú hétvégék</h4>' + o.longs.map((l) => '<div class="li"><div class="g">' + huDay(l.s, { month: 'long', day: 'numeric', weekday: 'short' }) + ' – ' + l.n + ' nap<small>' + dayDiff(l.s) + ' nap múlva</small></div></div>').join('');
+  if (o.work.length) h += '<h4 class="st">Ledolgozós szombatok</h4>' + o.work.map((w) => '<div class="li"><div class="g">' + huDay(w) + '<small>munkanap (és tanítási nap)</small></div></div>').join('');
+  h += '<p class="note" style="text-align:left">A ' + (y + 1) + '. évi áthelyezett munkanapokat (pihenőnapok, ledolgozós szombatok) a minisztérium rendeletben teszi közzé; amint megjelenik, frissítem.</p>';
+  return h;
+};
+PARTS6.holiday = () => { const o = offInfo(new Date().getFullYear()), n = o.next[0], l = o.longs[0]; if (!n) return ''; const dn = dayDiff(n.d); if (dn > 45 && (!l || dayDiff(l.s) > 45)) return ''; return '<div class="mini" data-open="holidays"><span>🏖️</span><div><b>' + (dn === 0 ? 'Ma szabadnap: ' : 'Következő szabadnap: ') + esc(n.n) + '</b><small>' + huDay(n.d, { month: 'long', day: 'numeric', weekday: 'long' }) + (dn > 0 ? ' · ' + dn + ' nap múlva' : '') + (l && l.s >= n.d ? ' · ' + l.n + ' napos hosszú hétvége' : '') + '</small></div></div>'; };
+
+// ---------- 🎂 Névnapok ----------
+const nvKey = (d) => isoDay(d).slice(5);
+const nvToday = () => NV && NV.days && NV.days[nvKey(new Date())];
+const contactsOn = (day) => { if (!day) return []; const all = day.main.concat(day.other).map(fold); return S.names.filter((n) => all.includes(fold(n.split(/\s+/)[0]))); };
+PARTS6.nameday = () => { const t = nvToday(); if (!t || !t.main.length) return ''; const c = contactsOn(t); return '<div class="mini" data-open="names"><span>🎂</span><div><b>Ma ' + esc(t.main.join(' és ')) + ' névnapja' + (c.length ? ' – köszöntsd fel: ' + esc(c.join(', ')) + '!' : '') + '</b>' + (t.other.length ? '<small>és ' + esc(t.other.slice(0, 6).join(', ')) + (t.other.length > 6 ? '…' : '') + '</small>' : '') + '</div></div>'; };
+EXTRA_PANELS.names = () => {
+  let h = '';
+  if (NV && NV.days) {
+    const ks = [...Array(8)].map((_, i) => new Date(Date.now() + i * 86400e3));
+    h += '<h4 class="st">A következő napok névnapjai</h4>' + ks.map((d, i) => { const x = NV.days[nvKey(d)]; if (!x) return ''; const c = contactsOn(x); return '<div class="li' + (c.length ? ' nvme' : '') + '"><div class="g"><b>' + (i === 0 ? 'Ma' : i === 1 ? 'Holnap' : d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' })) + ': ' + esc(x.main.join(', ')) + '</b><small>' + esc(x.other.join(', ')) + '</small>' + (c.length ? '<small>🎂 ' + esc(c.join(', ')) + '</small>' : '') + '</div>' + (c.length && i > 0 ? calBtn('🎂 ' + c.join(', ') + ' névnapja', isoDay(d) + 'T00:00:00', 0, 'Névnap') : '') + '</div>'; }).join('');
+  } else h += '<p style="color:var(--tx2)">A névnaptár a következő frissítés után tölt be.</p>';
+  h += '<h4 class="st">Ismerőseim</h4><p style="color:var(--tx2);font-size:13px;margin:0">Akiknek a névnapjáról reggel értesítést kérsz (elég a keresztnév).</p>' + chipEditor('nv', S.names, 'pl. András, Kati néni') + sw4('nameNotif', '🎂 Névnap-emlékeztető reggel', S.nameNotif) + syncLine();
+  return h;
+};
+const _chipArr = chipArr;
+chipArr = (id) => (id === 'nv' ? S.names : _chipArr(id));
+
+// ---------- 📜 Ma történt ----------
+const histItems = () => (NV && NV.history && NV.history.key === nvKey(new Date()) ? NV.history.items : []);
+PARTS6.history = () => { const it = histItems(); if (!it.length) return ''; const x = it[new Date().getHours() % Math.min(3, it.length)]; return '<div class="mini" data-open="history"><span>📜</span><div><b>Ma történt – ' + x.y + '</b><small>' + esc(x.t) + '</small></div></div>'; };
+EXTRA_PANELS.history = () => { const it = histItems(); return it.length ? '<p style="color:var(--tx2);font-size:13px;margin:0 0 6px">' + new Date().toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' }) + ' – események a történelemből (forrás: magyar Wikipédia)</p>' + it.map((x) => '<div class="li"><div style="font-weight:800;min-width:46px">' + x.y + '</div><div class="g">' + esc(x.t) + '</div></div>').join('') : '<p style="color:var(--tx2)">A következő frissítés után lesz itt.</p>'; };
+
+// ---------- 🎰 Lottó ----------
+const LGAMES = [['otos', 'Ötöslottó', 5, 90, 0, 0], ['hatos', 'Hatoslottó', 6, 45, 0, 0], ['ej', 'Eurojackpot', 5, 50, 2, 12]];
+const balls = (nums, my, cls) => nums.map((n) => '<span class="ball' + (cls || '') + (my && my.map(Number).includes(n) ? ' hit' : '') + '">' + n + '</span>').join('');
+EXTRA_PANELS.lotto = () => {
+  let h = '';
+  for (const [k, name, n, mx] of LGAMES) {
+    const d = LT && LT[k], my = S.lotto.my[k] || [];
+    h += '<div class="lotto"><div class="lh"><b>' + name + '</b>' + (d ? '<small>' + d.week + '. hét' + (d.date ? ' · ' + new Date(d.date + 'T12:00').toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' }) : '') + '</small>' : '') + '</div>' +
+      (d ? '<div class="balls">' + balls(d.nums, my) + (d.extra.length ? ' <span class="plus">+</span>' + balls(d.extra, null, ' ex') : '') + '</div>' + (my.length ? '<p class="hits">' + (() => { const x = d.nums.filter((v) => my.map(Number).includes(v)).length; return x >= 2 ? '🎉 ' + x + ' találatod van!' : x + ' találat'; })() + '</p>' : '') : '<p style="color:var(--tx2);font-size:13px">Még nincs adat.</p>') +
+      '<div class="row"><input class="inp" id="my_' + k + '" inputmode="numeric" placeholder="saját számaim (' + n + ' db, 1–' + mx + ')" value="' + esc(my.join(' ')) + '"><button class="btn" data-lsave="' + k + '" style="flex:none;width:auto;margin:4px 0">Mentés</button></div>' +
+      sw4('lotto.' + k, '🔔 Értesítés a sorsolás után', S.lotto[k]) + '</div>';
+  }
+  return h + syncLine() + '<p class="note" style="text-align:left">Forrás: Szerencsejáték Zrt. A találat tájékoztató jellegű – a nyereményt mindig a hivatalos eredménnyel ellenőrizd. Csak felelősen, 18 éven felül. 🙂</p>';
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-lsave]'); if (!b) return; const k = b.dataset.lsave, g = LGAMES.find((x) => x[0] === k); const nums = [...new Set(($('#my_' + k).value.match(/\d+/g) || []).map(Number).filter((x) => x >= 1 && x <= g[3]))].slice(0, g[2] + 2); S.lotto.my[k] = nums; saveSettings(); renderPanel(); toast('Mentve'); });
+PARTS6.lotto = () => { if (!LT) return ''; const recent = LGAMES.filter(([k]) => S.lotto[k] && LT[k] && LT[k].date && dayDiff(LT[k].date) >= -2); if (!recent.length) return ''; return '<div class="mini" data-open="lotto"><span>🎰</span><div>' + recent.map(([k, name]) => '<b>' + name + ': ' + LT[k].nums.join(', ') + (LT[k].extra.length ? ' + ' + LT[k].extra.join(', ') : '') + '</b>').join('') + '</div></div>'; };
+
+// ---------- 🖼️ Hír megosztása képként ----------
+async function shareImage(it, extra) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1d2b64'); g.addColorStop(1, '#7b2ff7'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(W - 120, 160, 260, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.font = '700 40px system-ui, sans-serif'; x.fillText('📰 Napi Hírek', 80, 130);
+  x.font = '800 74px system-ui, sans-serif';
+  const words = it.title.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > W - 160) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
+  const L = lines.slice(0, 9); let y = H / 2 - (L.length * 88) / 2 + 40; L.forEach((l) => { x.fillText(l, 80, y); y += 88; });
+  x.font = '600 38px system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText((extra || it.source || '') + ' · ' + new Date(it.t || Date.now()).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' }), 80, H - 150);
+  x.font = '500 30px system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.6)'; x.fillText((location.host + location.pathname).replace(/\/$/, ''), 80, H - 95);
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/png')), file = new File([blob], 'napi-hirek.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: it.title, text: it.title + '\n' + it.link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'napi-hirek.png'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); toast('Kép elmentve');
+}
+
+// ---------- 🤖 Magyarázd el ----------
+function explainOf(link) { return MG && MG[link] ? MG[link].txt : null; }
+function showExplain(title, txt) {
+  let el = $('#exSheet'); if (!el) { el = document.createElement('div'); el.id = 'exSheet'; el.className = 'sheet'; document.body.appendChild(el); el.addEventListener('click', (ev) => { if (ev.target === el || ev.target.closest('[data-close]')) el.classList.remove('open'); }); }
+  el.innerHTML = '<div class="box"><h3>🤖 Magyarázat <button class="ibtn" data-close>✕</button></h3><p style="font-weight:750;margin:0 0 8px">' + esc(title) + '</p><p style="line-height:1.55;margin:0">' + esc(txt) + '</p><p class="note" style="text-align:left">Mesterséges intelligencia által írt háttér – tévedhet, a részletekért olvasd el a cikket.</p></div>';
+  el.classList.add('open');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ex]'); if (b) { e.preventDefault(); e.stopPropagation(); const d = JSON.parse(b.dataset.ex); const t = explainOf(d.l); if (t) showExplain(d.t, t); else toast('Ehhez a hírhez még nincs magyarázat'); return; }
+  const s = e.target.closest('[data-shimg]'); if (s) { e.preventDefault(); e.stopPropagation(); const d = JSON.parse(s.dataset.shimg); shareImage(d, d.src); }
+});
+// a sztori nézetben: magyarázat + kép megosztás
+const _drawStory = drawStory;
+drawStory = function () {
+  _drawStory(); if (!story) return; const c = story.cl[story.i], it = c.items[0], el = $('#story .sbody'); if (!el) return;
+  const ex = explainOf(it.link);
+  el.insertAdjacentHTML('beforeend', '<div class="sbtns">' + (ex ? '<button class="sbtn" data-ex=\'' + esc(JSON.stringify({ l: it.link, t: it.title })) + '\'>🤖 Magyarázd el</button>' : '') + '<button class="sbtn" data-shimg=\'' + esc(JSON.stringify({ title: it.title, link: it.link, t: it.t, src: c.items.map((x) => x.source).slice(0, 3).join(', ') })) + '\'>🖼️ Megosztás képként</button></div>');
+  if (ex) el.insertAdjacentHTML('beforeend', '');
+};
+// a „legfontosabb” listákban is: kis gombok
+const _topHTML = topHTML;
+topHTML = function (n) { const h = _topHTML(n); return decorateTop(h); };
+function decorateTop(h) {
+  return h.replace(/<div class="top( kw)?"><div class="rank">(\d+)<\/div><div class="g"><a href="([^"]+)"([\s\S]*?)<\/div><\/div>/g, (m, kw, r, href, rest) => {
+    const link = href.replace(/&amp;/g, '&'), ex = explainOf(link), tt = (rest.match(/<div class="tt">(?:<span[^>]*>[^<]*<\/span>)?([^<]*)/) || [])[1] || '';
+    return m.replace(/<\/div><\/div>$/, '<div class="tbtns">' + (ex ? '<button class="tb" data-ex=\'' + esc(JSON.stringify({ l: link, t: tt })) + '\'>🤖 Magyarázd el</button>' : '') + '<button class="tb" data-shimg=\'' + esc(JSON.stringify({ title: tt.replace(/&amp;/g, '&').replace(/&quot;/g, '"'), link, t: Date.now() })) + '\'>🖼️ Kép</button></div></div></div>');
+  });
+}
+const _topHTML5 = topHTML5;
+topHTML5 = () => decorateTop(_topHTML5());
+
+// kezdőlap: új blokkok
+const _homeHTML6 = homeHTML;
+homeHTML = function () {
+  // a 5. körös összerakó a part[] objektumot használja; a 6. körös blokkokat utólag illesztjük be a helyükre
+  const cfg = homeCfg().filter((x) => x.on).map((x) => x.k);
+  let h = _homeHTML6();
+  const marks = cfg.filter((k) => PARTS6[k]);
+  if (!marks.length) return h;
+  // helyükre: a rákövetkező beépített blokk elé; ha nincs, a végére
+  for (const k of marks) {
+    const html = PARTS6[k](); if (!html) continue;
+    const i = cfg.indexOf(k), after = cfg.slice(i + 1).find((x) => !PARTS6[x]);
+    const anchor = { alerts: '<div id="wxAl">', actions: '<div class="actrow">', weather: '<div class="dashrow">', market: '<div class="dash mk"', portfolio: '<div class="dash pfmini"', mini: '<div id="mini4">', foryou: '<section class="sec foryou">', top: '<section class="sec"><h2>🔥' }[after];
+    const j = anchor ? h.indexOf(anchor) : -1;
+    h = j >= 0 ? h.slice(0, j) + html + h.slice(j) : h + html;
+  }
+  return h;
+};
+
+TILES.push(['names', '🎂', 'Névnapok'], ['holidays', '🏖️', 'Ünnepek'], ['lotto', '🎰', 'Lottó'], ['history', '📜', 'Ma történt']);
+if (location.hash === '#lotto') setTimeout(() => openPanel('lotto'), 500);
 
 </script>
 </body>

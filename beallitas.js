@@ -23,6 +23,9 @@ const DEFAULTS = {
   sport: { notif: true, teams: [], leagues: ['hun.1', 'uefa.champions'], f1: true },   // sport
   wx: null,                              // { name, lat, lon } – időjárás-riasztáshoz
   wxNotif: true,
+  names: [],                             // ismerősök neve – névnap-emlékeztetőhöz
+  nameNotif: true,
+  lotto: { otos: true, hatos: false, ej: false, my: { otos: [], hatos: [], ej: [] } },
 };
 
 const deviceId = (cfg) => crypto.createHash('sha256').update(String(cfg && cfg.sub && cfg.sub.endpoint || '')).digest('hex').slice(0, 16);
@@ -53,6 +56,10 @@ function merge(s) {
   o.sport = { notif: o.sport.notif !== false, f1: o.sport.f1 !== false, teams: (Array.isArray(o.sport.teams) ? o.sport.teams : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 10), leagues: (Array.isArray(o.sport.leagues) ? o.sport.leagues : DEFAULTS.sport.leagues).map(String).slice(0, 8) };
   o.wx = o.wx && isFinite(+o.wx.lat) && isFinite(+o.wx.lon) ? { name: String(o.wx.name || '').slice(0, 60), lat: +o.wx.lat, lon: +o.wx.lon } : null;
   o.wxNotif = o.wxNotif !== false;
+  o.names = (Array.isArray(o.names) ? o.names : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 60);
+  o.nameNotif = o.nameNotif !== false;
+  { const L = o.lotto || {}, my = L.my || {}, nums = (a, mx) => (Array.isArray(a) ? a : []).map(Number).filter((x) => Number.isInteger(x) && x >= 1 && x <= mx).slice(0, 7);
+    o.lotto = { otos: L.otos !== false, hatos: !!L.hatos, ej: !!L.ej, my: { otos: nums(my.otos, 90), hatos: nums(my.hatos, 45), ej: nums(my.ej, 50) } }; }
   o.pf = (Array.isArray(o.pf) ? o.pf : []).filter((h) => h && h.name && +h.qty > 0).slice(0, 50).map((h) => ({ name: String(h.name), qty: +h.qty, buy: +h.buy || 0 }));
   return o;
 }
