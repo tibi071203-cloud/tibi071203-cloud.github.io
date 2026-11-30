@@ -291,6 +291,14 @@ ol.steps{padding-left:20px;font-size:14px;line-height:1.5}ol.steps li{margin:4px
 .ubadge{position:absolute;top:2px;left:calc(50% + 6px);background:#ff3b30;color:#fff;font:800 10px system-ui;font-style:normal;border-radius:999px;padding:1px 5px;min-width:16px;text-align:center}
 .unreadbar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:650}
 .unreadbar button{border:0;background:none;color:var(--acc);font-weight:750;cursor:pointer}
+
+.tour{position:fixed;inset:0;z-index:300;background:rgba(5,10,25,.72);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px)}
+.tour.open{display:flex}
+.tcard{background:var(--bg2);border-radius:22px;padding:22px 20px 16px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:fadeUp .3s ease}
+.tcard .tic{font-size:54px;margin:6px 0}.tcard h2{margin:4px 0 8px;font-size:22px}.tcard p{color:var(--tx2);line-height:1.5;margin:0 0 12px;font-size:15px}
+.tdots{display:flex;gap:6px;justify-content:center}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--acc);width:20px;border-radius:4px}
+.tnav{display:flex;gap:8px}.tnav .btn{flex:1;margin:4px 0}
+.faq{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;background:var(--bg)}.faq summary{font-weight:700;cursor:pointer}.faq p{color:var(--tx2);margin:8px 0 0;line-height:1.5;font-size:14px}
 </style>
 </head>
 <body>
@@ -1989,13 +1997,13 @@ function markRead(root) {
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="http"]'); if (!a || !a.closest('#main, #story, #sPanel, #sSearch')) return; READ.add(a.href); READ.add(a.getAttribute('href')); saveRead(); setTimeout(() => markRead(), 50); }, true);
 function unreadCount() { const since = Date.now() - 24 * 3600e3; return visibleItems().filter((it) => Date.parse(it.t) >= since && !READ.has(it.link)).length; }
-function updUnread() {
+let updUnread = function () {
   const b = document.querySelector('.bar button[data-v="friss"]'); if (!b) return;
   let dot = b.querySelector('.ubadge'); const n = unreadCount();
   if (!n) { if (dot) dot.remove(); return; }
   if (!dot) { dot = document.createElement('i'); dot.className = 'ubadge'; b.appendChild(dot); }
   dot.textContent = n > 99 ? '99+' : n;
-}
+};
 const _render8 = render;
 render = function () { _render8(); markRead(); if (view === 'friss' && friss) { const c = unreadCount(); const host = $('#frissList'); if (host && !$('#unreadBar')) host.insertAdjacentHTML('beforebegin', '<div id="unreadBar" class="unreadbar"><span>' + (c ? '🟦 ' + c + ' olvasatlan az elmúlt 24 órában' : '✅ Mindent elolvastál') + '</span>' + (c ? '<button id="markAll">Mind olvasott</button>' : '') + '</div>'); } };
 document.addEventListener('click', (e) => { if (e.target.closest('#markAll')) { visibleItems().forEach((it) => READ.add(it.link)); saveRead(); const u = $('#unreadBar'); if (u) u.remove(); render(); toast('Minden olvasottnak jelölve'); } });
@@ -2046,6 +2054,61 @@ document.addEventListener('change', (e) => { if (e.target.id === 'qNight') { S.q
 applyLook();
 
 TILES.push(['mute', '🚫', 'Tiltólista'], ['backup', '💾', 'Mentés, visszatöltés']);
+
+
+// =====================================================================
+// 9. KÖR: ❓ bemutató / súgó + 🔴 számláló az app ikonján
+// =====================================================================
+const TOUR = [
+  ['👋', 'Szia! Ez a Napi Hírek', 'Magyar és világhírek, tőzsde, sport, időjárás egy helyen – 10 percenként frissül, reklám nélkül. 5 gyors lépés, és mindent tudsz.', null],
+  ['🏠', 'A kezdőlap', 'Felül az időjárás, a piac és a portfólió, alatta a nap legfontosabb hírei. A „📖 A nap 10 híre” gombbal lapozhatod őket, a „🎧 Hallgasd meg” felolvassa. A ✏️ gombbal átrendezheted.', null],
+  ['⚡', 'Friss hírek', 'A Friss fülön minden új hír időrendben, a „🔥 Legfontosabb” nézetben aszerint, hány lap írt róla. A megnyitott hírek elhalványulnak, a piros szám az olvasatlanokat mutatja.', 'friss'],
+  ['🔔', 'Értesítések', 'Kapcsold be az értesítéseket, és válaszd ki, mennyi jöjjön: minden hír, csak a fontosak, vagy óránként egy összesítő. Kulcsszót is megadhatsz – arról mindig szólok.', 'notif'],
+  ['☰', 'Minden más a Több menüben', 'Sport, lottó, névnapok, közlekedés, pénztárca, ünnepek… Felül kereshetsz is benne, és ha egy csempét lenyomva tartasz, kedvenc lesz. Ezt a bemutatót a „❓ Súgó” csempével bármikor újranézheted.', 'more'],
+];
+let tourI = 0;
+function openTour() {
+  tourI = 0; let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; el.className = 'tour'; document.body.appendChild(el); }
+  el.classList.add('open'); drawTour();
+}
+function drawTour() {
+  const [ic, t, d, act] = TOUR[tourI], last = tourI === TOUR.length - 1;
+  $('#tour').innerHTML = '<div class="tcard"><div class="tdots">' + TOUR.map((_, i) => '<i class="' + (i === tourI ? 'on' : '') + '"></i>').join('') + '</div><div class="tic">' + ic + '</div><h2>' + esc(t) + '</h2><p>' + esc(d) + '</p>' +
+    (act ? '<button class="btn sec2" data-tact="' + act + '">Megmutatom</button>' : '') +
+    '<div class="tnav">' + (tourI ? '<button class="btn sec2" data-tnav="-1">‹ Vissza</button>' : '<button class="btn sec2" data-tskip>Kihagyom</button>') + '<button class="btn" data-tnav="1">' + (last ? 'Kezdjük! 🚀' : 'Tovább ›') + '</button></div></div>';
+}
+function closeTour() { const el = $('#tour'); if (el) el.classList.remove('open'); localStorage.setItem('hirapp-tour', '1'); }
+document.addEventListener('click', (e) => {
+  const n = e.target.closest('[data-tnav]'); if (n) { tourI += +n.dataset.tnav; if (tourI >= TOUR.length) return closeTour(); if (tourI < 0) tourI = 0; drawTour(); return; }
+  if (e.target.closest('[data-tskip]')) return closeTour();
+  const a = e.target.closest('[data-tact]'); if (a) { closeTour(); const k = a.dataset.tact; if (k === 'friss' || k === 'more') { const b = document.querySelector('.bar button[data-v="' + k + '"]'); if (b) b.click(); } else openPanel(k); }
+});
+EXTRA_PANELS.help = () => '<button class="btn" id="tourAgain">▶️ A bemutató újra</button>' +
+  '<h4 class="st">Gyakori kérdések</h4>' +
+  [['Nem jönnek értesítések', 'Nézd meg: ☰ Több → 🩺 Állapot → „📱 Ez a telefon” sor. Ha piros, ott leírja a teendőt. Az értesítéseket a ☰ Több → 🔔 Értesítések menüben kapcsolhatod be.'],
+   ['Túl sok az értesítés', '☰ Több → 🔔 Értesítések → válaszd a „🔥 Csak a fontosak” vagy az „🕐 Óránkénti összesítő” módot, állíts napi korlátot, vagy tegyél szavakat a 🚫 Tiltólistára.'],
+   ['Régi az adat / nem frissül', 'Húzd le a listát, vagy nyomd meg felül a ⟳ gombot. Ha a fejlécben „⚠️ … perce nincs frissítés” áll, a szerver akadt el – ez általában magától rendbe jön.'],
+   ['Hogyan tehetem a kezdőképernyőre?', '☰ Több → 📲 Telepítés. iPhone-on: Safari → Megosztás → Főképernyőhöz adás.'],
+   ['Új telefonra költözöm', '☰ Több → 💾 Mentés, visszatöltés – mentsd el a beállításokat fájlba, az új telefonon töltsd vissza.']]
+    .map(([q, a]) => '<details class="faq"><summary>' + q + '</summary><p>' + a + '</p></details>').join('');
+document.addEventListener('click', (e) => { if (e.target.closest('#tourAgain')) { $('#sPanel').classList.remove('open'); openTour(); } });
+TILES.push(['help', '❓', 'Súgó']); GROUPS5[3][1].unshift('help'); TAGS5.help = 'súgó segítség bemutató hogyan kérdés';
+if (!localStorage.getItem('hirapp-tour')) setTimeout(openTour, 1200);
+
+// ---------- 🔴 számláló az app ikonján (olvasatlan hírek) ----------
+async function setBadge(n) {
+  try {
+    if ('setAppBadge' in navigator) { if (n > 0) await navigator.setAppBadge(n); else await navigator.clearAppBadge(); }
+    const c = await caches.open('hirapp-badge'); await c.put('/badge', new Response(String(n)));   // a service worker innen folytatja a számolást
+  } catch (e) {}
+}
+const _updUnread = updUnread;
+updUnread = function () { _updUnread(); if (S.badge !== false) setBadge(unreadCount()); else setBadge(0); };
+if (S.badge === undefined) S.badge = true;
+const _lookPanel9 = EXTRA_PANELS.look;
+EXTRA_PANELS.look = () => _lookPanel9() + '<h4 class="st">App ikon</h4><label class="sw"><span>🔴 Olvasatlan hírek száma az app ikonján<small style="display:block;color:var(--tx2);font-size:12px">iPhone-on és gépen számot mutat; Androidon a telefon a ki nem nyitott értesítéseknél pöttyöt tesz az ikonra.</small></span><input type="checkbox" id="badgeOn"' + (S.badge !== false ? ' checked' : '') + '></label>';
+document.addEventListener('change', (e) => { if (e.target.id === 'badgeOn') { S.badge = e.target.checked; localStorage.setItem('hirapp-settings', JSON.stringify(S)); updUnread(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updUnread(); });
 
 </script>
 </body>

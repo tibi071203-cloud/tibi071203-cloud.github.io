@@ -1,8 +1,8 @@
 // Napi Hírek – service worker: offline működés + értesítések
-const CACHE = 'hirapp-v20';
+const CACHE = 'hirapp-v21';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== 'hirapp-badge').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
@@ -12,6 +12,9 @@ self.addEventListener('fetch', (e) => {
 });
 self.addEventListener('push', (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
+  // ikon-számláló: +1 minden hír-értesítésnél (az app megnyitáskor a pontos olvasatlan számra állítja)
+  const bump = caches.open('hirapp-badge').then((c) => c.match('/badge').then((r) => (r ? r.text() : '0')).then((t) => { const n = (+t || 0) + 1; return c.put('/badge', new Response(String(n))).then(() => (self.navigator.setAppBadge ? self.navigator.setAppBadge(n) : null)); })).catch(() => {});
+  e.waitUntil(bump);
   e.waitUntil(self.registration.showNotification(d.title || 'Napi Hírek', { body: d.body || 'Megérkezett a friss összefoglaló.', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'hirek', data: { url: d.url || './' } }));
 });
 self.addEventListener('notificationclick', (e) => {

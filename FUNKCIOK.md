@@ -115,3 +115,7 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 | **Olvasottnak jelölés** | A megnyitott hírek halványak lesznek; a Friss gombon piros szám mutatja az elmúlt 24 óra olvasatlan híreit, a Friss fül tetején „Mind olvasott” gomb. |
 | **☰ Több → 💾 Mentés, visszatöltés** | Minden beállítás egy fájlba (opcionálisan a GitHub- és értesítési kulcsokkal együtt – akkor a fájl titkos!), és visszatöltés egy gombbal. |
 | **☰ Több → 🔤 Megjelenés** | 🌗 Napszak téma: 19–7 óra között sötét, nappal világos. Éjszakai csend 22–7 egy kapcsolóval. |
+
+## 9. kör
+- **❓ Bemutató:** az első indításkor 5 lépéses bemutató; később a ☰ Több → ❓ Súgó csempével újranézhető, ott gyakori kérdések is vannak.
+- **🔴 Számláló az app ikonján:** az olvasatlan hírek száma (iPhone-on és gépen szám, Androidon az értesítéseknél pötty). Kikapcsolható: ☰ Több → 🔤 Megjelenés.
