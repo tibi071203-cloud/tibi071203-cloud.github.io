@@ -78,3 +78,10 @@ Ha a kulcs lejár, készíts egy újat, és illeszd be ugyanide.
 | **💼 Portfólióm → grafikon** | 5 nap / 1 hónap / 1 év / saját napló grafikon a portfólió értékéről. | Becslés a mai darabszámmal és árfolyammal. |
 | **☰ Több → 💻 Gépre telepítés** | Útmutató a laptopra telepítéshez (Chrome/Edge), széles gépes nézet. | |
 | **🔁 Automatikus értesítés-frissítés** | Ha a telefon értesítési kódja megváltozik, az app újra feliratkozik, és (GitHub-kulccsal) feltölti az újat – nem kell a PUSH_CONFIG-ot cserélni. Kulcs nélkül figyelmeztet és egy gombbal kimásolja az új kódot. Értesítések panel: „🔁 Értesítések újraindítása”. | A ☁️ Szinkronizálásnál add meg a GitHub-kulcsot. |
+
+## 5. kör – csoportosítás, testreszabás
+
+| Hol | Mit tud |
+|---|---|
+| **☰ Több** | Csoportokba rendezve: ⭐ Kedvencek, 📰 Hírek, 💰 Pénz, 🌍 Mindennapok, ⚙️ Beállítások. Felül kereső (pl. „benzin” → Pénztárca, „foci” → Sport). **Tartsd lenyomva** a csempét (gépen jobb klikk), hogy kedvenc legyen. |
+| **☰ Több → 🏠 Kezdőlap és sáv** (vagy ✏️ a kezdőlapon a köszönés mellett) | Kezdőlap kártyáinak ki-be kapcsolása és sorrendje (▲▼), a napi összefoglaló is elrejthető. Az alsó sáv 4. gombja („Mentett”) lecserélhető bármelyik menüpontra (pl. Sport, Portfólió). |

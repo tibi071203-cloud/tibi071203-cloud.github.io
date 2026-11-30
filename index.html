@@ -254,6 +254,17 @@ ol.steps{padding-left:20px;font-size:14px;line-height:1.5}ol.steps li{margin:4px
   .story .sbody{max-width:760px;margin:auto;padding-bottom:80px}.story h2{font-size:36px}
   .actrow .act{font-size:15.5px}
 }
+
+/* --- 5. kör: csoportosított menü --- */
+.more5 .grp{margin:14px 2px 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2);font-weight:800}
+.more5 .grp:first-child{margin-top:4px}
+.more5 .tile{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.more5 .tile.fav{background:linear-gradient(135deg,rgba(245,197,66,.18),rgba(245,197,66,.05)),var(--card);border-color:rgba(245,197,66,.5)}
+.more5 .tile .star{position:absolute;top:4px;right:7px;font-style:normal;color:#e0a800;font-size:12px}
+.more5 .favhint{color:var(--tx2);font-size:12px;margin:6px 2px 0;text-align:center}
+.greet .ibtn{font-size:16px}
+.hcfg .del{width:34px;color:var(--tx2)}.hcfg .del[disabled]{opacity:.3}
+@media (min-width:700px){.more5 .tiles{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -1588,6 +1599,127 @@ if (HASH4[location.hash]) setTimeout(() => openPanel(HASH4[location.hash]), 500)
 // új csempék
 TILES.splice(0, 0, ['traffic', '🚗', 'Közlekedés'], ['sport', '⚽', 'Sport'], ['money', '💸', 'Pénztárca']);
 TILES.push(['desktop', '💻', 'Gépre telepítés']);
+
+
+// =====================================================================
+// 5. KÖR: csoportosított „Több” menü (szekciók, ⭐ kedvencek, kereső), testreszabható alsó sáv és kezdőlap
+// =====================================================================
+const GROUPS5 = [
+  ['📰 Hírek', ['archive', 'feeds', 'polls', 'parl', 'quiz']],
+  ['💰 Pénz', ['pf', 'money', 'macro', 'cal', 'watch', 'alerts', 'conv']],
+  ['🌍 Mindennapok', ['wx', 'traffic', 'sport']],
+  ['⚙️ Beállítások', ['notif', 'kw', 'home5', 'look', 'sync', 'status', 'setup', 'desktop']],
+];
+const TAGS5 = { money: 'benzin üzemanyag tankolás mnb kamat infláció pénztárca', pf: 'portfólió részvény befektetés grafikon', sport: 'foci meccs nb bl forma f1 fradi gól csapat', wx: 'idő időjárás eső hó szél riasztás', traffic: 'közlekedés dugó baleset m1 határ vonat máv autópálya', macro: 'gdp munkanélküliség infláció bubor hozam mutatók', cal: 'naptár esemény fed ecb', watch: 'figyelőlista részvény tesla apple', alerts: 'riasztás árfolyam ár', conv: 'pénzváltó euró dollár átváltás', notif: 'értesítés push szűrő csendes', kw: 'kulcsszó', look: 'megjelenés téma betű sötét világos', sync: 'szinkron github kulcs token', status: 'állapot hiba működik', setup: 'telepítés értesítés iphone android', desktop: 'gép laptop windows pc', archive: 'archívum régi összefoglaló', feeds: 'rss saját forrás', polls: 'közvélemény kutatás párt', parl: 'parlament mandátum', quiz: 'kvíz játék', home5: 'kezdőlap testreszabás alsó sáv sorrend' };
+TILES.push(['home5', '🏠', 'Kezdőlap és sáv']);
+const ls5 = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+let FAV5 = ls5('hirapp-fav', ['pf', 'sport', 'wx', 'money']);
+const saveFav5 = () => localStorage.setItem('hirapp-fav', JSON.stringify(FAV5));
+const tileOf = (k) => TILES.find((t) => t[0] === k);
+const tileBtn = (t, fav) => '<button class="tile' + (fav ? ' fav' : '') + '" data-k="' + t[0] + '"><span>' + t[1] + '</span>' + esc(t[2]) + (FAV5.includes(t[0]) ? '<i class="star">★</i>' : '') + '</button>';
+let moreQ = '';
+function moreHTML() {
+  const q = fold(moreQ).trim();
+  if (q) {
+    const hits = TILES.filter((t) => fold(t[2] + ' ' + (TAGS5[t[0]] || '')).includes(q));
+    return hits.length ? '<div class="tiles">' + hits.map((t) => tileBtn(t)).join('') + '</div>' : '<p style="color:var(--tx2);text-align:center">Nincs ilyen. Próbáld másképp (pl. „benzin”, „foci”, „értesítés”).</p>';
+  }
+  let h = '';
+  const favs = FAV5.map(tileOf).filter(Boolean);
+  h += '<h4 class="grp">⭐ Kedvencek</h4>' + (favs.length ? '<div class="tiles">' + favs.map((t) => tileBtn(t, true)).join('') + '</div>' : '') + '<p class="favhint">Tartsd lenyomva bármelyik csempét, hogy kedvenc legyen (vagy kivedd).</p>';
+  const placed = new Set();
+  for (const [title, keys] of GROUPS5) {
+    const ts = keys.map(tileOf).filter(Boolean); ts.forEach((t) => placed.add(t[0]));
+    if (ts.length) h += '<h4 class="grp">' + title + '</h4><div class="tiles">' + ts.map((t) => tileBtn(t)).join('') + '</div>';
+  }
+  const rest = TILES.filter((t) => !placed.has(t[0]));
+  if (rest.length) h += '<h4 class="grp">➕ Egyéb</h4><div class="tiles">' + rest.map((t) => tileBtn(t)).join('') + '</div>';
+  return h;
+}
+// a régi rács helyett csoportosított tartalom + kereső
+const moreBox = $('#moreTiles'); moreBox.classList.remove('tiles'); moreBox.classList.add('more5');
+moreBox.insertAdjacentHTML('beforebegin', '<input class="inp" id="moreQ" placeholder="🔍 Keresés a menüben…" autocomplete="off" style="margin:0 0 6px">');
+openMore = function () { moreQ = ''; $('#moreQ').value = ''; moreBox.innerHTML = moreHTML(); $('#sMore').classList.add('open'); };
+$('#moreQ').addEventListener('input', (e) => { moreQ = e.target.value; moreBox.innerHTML = moreHTML(); });
+$('#moreQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = moreBox.querySelector('.tile'); if (b) b.click(); } });
+// hosszú nyomás / jobb klikk → kedvenc
+let lpT = null, lpDone = false;
+const toggleFav = (k) => { FAV5 = FAV5.includes(k) ? FAV5.filter((x) => x !== k) : FAV5.concat(k).slice(-8); saveFav5(); moreBox.innerHTML = moreHTML(); if (navigator.vibrate) navigator.vibrate(30); toast(FAV5.includes(k) ? '⭐ Kedvencekhez adva' : 'Kivéve a kedvencek közül'); };
+moreBox.addEventListener('pointerdown', (e) => { const b = e.target.closest('.tile'); if (!b) return; lpDone = false; clearTimeout(lpT); lpT = setTimeout(() => { lpDone = true; toggleFav(b.dataset.k); }, 550); });
+['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach((ev) => moreBox.addEventListener(ev, (e) => { if (ev === 'pointermove' && Math.abs(e.movementX) + Math.abs(e.movementY) < 4) return; clearTimeout(lpT); }));
+moreBox.addEventListener('contextmenu', (e) => { const b = e.target.closest('.tile'); if (b) { e.preventDefault(); clearTimeout(lpT); lpDone = true; toggleFav(b.dataset.k); } });
+moreBox.addEventListener('click', (e) => { if (lpDone) { e.stopImmediatePropagation(); e.preventDefault(); lpDone = false; } }, true);
+
+// ---------- testreszabható alsó sáv (a 4. gomb) ----------
+let BAR5 = ls5('hirapp-bar4', 'saved');
+const barBtnOrig = document.querySelector('.bar button[data-v="saved"]');
+function applyBar5() {
+  const cur = document.querySelector('.bar button[data-slot4]') || barBtnOrig;
+  if (BAR5 === 'saved') { if (cur !== barBtnOrig) cur.replaceWith(barBtnOrig); return; }
+  const t = tileOf(BAR5); if (!t) { BAR5 = 'saved'; return applyBar5(); }
+  const b = document.createElement('button'); b.dataset.slot4 = t[0]; b.innerHTML = '<span>' + t[1] + '</span>' + esc(t[2].length > 11 ? t[2].split(' ')[0] : t[2]);
+  b.addEventListener('click', () => openPanel(t[0]));
+  cur.replaceWith(b);
+}
+applyBar5();
+
+// ---------- testreszabható kezdőlap ----------
+const HOME_BLOCKS = [['alerts', '⚠️ Időjárás-riasztás'], ['actions', '📖🎧 Sztori + hangos brief gombok'], ['weather', '🌤️ Időjárás'], ['market', '📈 Piaci sáv'], ['portfolio', '💼 Portfólió'], ['mini', '🚗⚽ Közlekedés, meccsek, MNB'], ['foryou', '🎯 Neked szóló hírek'], ['top', '🔥 Most a legfontosabb'], ['summary', '🗞️ Napi összefoglaló']];
+let HOME5 = ls5('hirapp-home', null);
+const homeCfg = () => { const cfg = (HOME5 || []).filter((x) => HOME_BLOCKS.some((b) => b[0] === x.k)); HOME_BLOCKS.forEach(([k]) => { if (!cfg.some((x) => x.k === k)) cfg.push({ k, on: true }); }); return cfg; };
+const saveHome5 = (cfg) => { HOME5 = cfg; localStorage.setItem('hirapp-home', JSON.stringify(cfg)); };
+function marketHTML5() {
+  const q = (n) => curQuotes().find((x) => x.name === n), strip = ['BUX', 'EUR/HUF', 'Bitcoin'].map(q).filter(Boolean);
+  return strip.length ? '<div class="dash mk" data-go="quotes">' + strip.map((x) => '<div><small>' + esc(x.name) + '</small><b>' + fmt(x.price) + '</b><span class="' + chgCls(x.chg) + '">' + chgTxt(x.chg) + '</span></div>').join('') + '</div>' : '';
+}
+function topHTML5() {
+  const top = topClusters().slice(0, 3); if (!top.length) return '';
+  return '<section class="sec"><h2>🔥 Most a legfontosabb <button class="more" data-go="friss-top">Mind ›</button></h2>' + top.map((c, i) => { const it = c.items[0]; return '<div class="top"><div class="rank">' + (i + 1) + '</div><div class="g"><a href="' + esc(it.link) + '" target="_blank" rel="noopener"><div class="tt">' + esc(it.title) + '</div></a><div class="m">' + c.items.map((x) => esc(x.source)).slice(0, 4).join(', ') + (c.items.length > 4 ? ' +' + (c.items.length - 4) : '') + '</div></div>' + (c.items.length > 1 ? '<div class="cnt">' + c.items.length + '</div>' : '') + '</div>'; }).join('') + '</section>';
+}
+homeHTML = function () {
+  const today = new Date().toLocaleDateString('hu-HU', { weekday: 'long', month: 'long', day: 'numeric' });
+  let h = '<div class="greet"><div><h2>' + greeting() + '! 👋</h2><small>' + esc(today[0].toUpperCase() + today.slice(1)) + '</small></div><button class="ibtn" data-open="home5" title="Kezdőlap testreszabása">✏️</button></div>';
+  const cfg = homeCfg().filter((x) => x.on).map((x) => x.k);
+  const part = {
+    alerts: () => wxAlertHTML(),
+    actions: () => '<div class="actrow"><button class="act" data-story>📖 A nap 10 híre</button><button class="act" data-brief>' + (briefOn ? '⏹️ Leállítás' : '🎧 Hallgasd meg') + '</button></div>',
+    weather: () => wxHTML(), market: () => marketHTML5(),
+    portfolio: () => { if (!PF.length) return ''; const c = pfCalc(); return '<div class="dash pfmini" data-open="pf"><span>💼</span><div><small>Portfólióm</small><b>' + huf(c.val) + '</b></div><span class="' + (c.day >= 0 ? 'up' : 'down') + '" style="margin-left:auto;font-weight:800">' + sgn(c.day) + '</span></div>'; },
+    mini: () => mini4HTML(),
+    foryou: () => { const fy = forYou(); return fy.length ? '<section class="sec foryou"><h2>🎯 Neked szóló hírek</h2>' + fy.map(itemHTML).join('') + '</section>' : ''; },
+    top: () => topHTML5(), summary: () => '',
+  };
+  for (let i = 0; i < cfg.length; i++) {
+    const k = cfg[i];
+    if (k === 'weather' && cfg[i + 1] === 'market') { h += '<div class="dashrow">' + part.weather() + part.market() + '</div>'; i++; continue; }
+    if (k === 'market' && cfg[i + 1] === 'weather') { h += '<div class="dashrow">' + part.market() + part.weather() + '</div>'; i++; continue; }
+    h += part[k] ? part[k]() : '';
+  }
+  return h;
+};
+// az összefoglaló elrejthető: ha ki van kapcsolva, a kezdőlap után nem jelenik meg
+const _render5 = render;
+render = function () { _render5(); if (view === 'news' && tab === 'all' && !viewingArchive && !homeCfg().find((x) => x.k === 'summary').on) document.querySelectorAll('#main > .hero, #main > section.sec:not(.foryou)').forEach((el) => { if (!el.querySelector('.rank')) el.style.display = 'none'; }); };
+
+EXTRA_PANELS.home5 = () => {
+  const cfg = homeCfg();
+  return '<h4 class="st">Kezdőlap – mi látszódjon és milyen sorrendben</h4>' + cfg.map((x, i) => { const b = HOME_BLOCKS.find((y) => y[0] === x.k); return '<div class="li hcfg"><label class="g" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-hk="' + x.k + '"' + (x.on ? ' checked' : '') + '> ' + b[1] + '</label><button class="del" data-hmv="' + i + ':-1"' + (i ? '' : ' disabled') + '>▲</button><button class="del" data-hmv="' + i + ':1"' + (i < cfg.length - 1 ? '' : ' disabled') + '>▼</button></div>'; }).join('') +
+    '<button class="btn sec2" id="hReset">Alapállapot</button>' +
+    '<h4 class="st">Alsó sáv 4. gombja</h4><select class="inp" id="bar4">' + [['saved', '🔖 Mentett hírek']].concat(TILES.filter((t) => t[0] !== 'home5').map((t) => [t[0], t[1] + ' ' + t[2]])).map(([k, n]) => '<option value="' + k + '"' + (BAR5 === k ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
+    '<p class="note" style="text-align:left">Ezek csak ezen a készüléken tárolódnak.</p>';
+};
+$('#panelBody').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.hk) { const cfg = homeCfg(); cfg.find((x) => x.k === t.dataset.hk).on = t.checked; saveHome5(cfg); if (view === 'news') render(); }
+  if (t.id === 'bar4') { BAR5 = t.value; localStorage.setItem('hirapp-bar4', JSON.stringify(BAR5)); applyBar5(); toast('Alsó sáv frissítve'); }
+});
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-hmv]');
+  if (m) { const [i, d] = m.dataset.hmv.split(':').map(Number), cfg = homeCfg(), j = i + d; if (j < 0 || j >= cfg.length) return; [cfg[i], cfg[j]] = [cfg[j], cfg[i]]; saveHome5(cfg); renderPanel(); if (view === 'news') render(); return; }
+  if (e.target.closest('#hReset')) { saveHome5(null); localStorage.removeItem('hirapp-home'); HOME5 = null; renderPanel(); if (view === 'news') render(); }
+  const o = e.target.closest('[data-open]'); if (o && o.dataset.open !== 'wx' && !o.closest('#sPanel')) openPanel(o.dataset.open);
+});
+if (view === 'news' && doc) render();
 
 </script>
 </body>
