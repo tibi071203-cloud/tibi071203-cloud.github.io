@@ -353,7 +353,8 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         const devs = cfgs.map((c) => ({ c, s: settings.get(B.deviceId(c)) || B.merge(null) }));
         st.sent = st.sent || {}; const once = (k) => { if (st.sent[k]) return false; st.sent[k] = nowMs; return true; };
         // névnapok + ma történt (6 óránként, és napváltáskor)
-        if (!st.times.wiki || nowMs - st.times.wiki >= 6 * 3600e3 || st.times.wikiDay !== today) {
+        const haveToday = !!(nevnap && nevnap.days && nevnap.days[E5.bpParts(new Date()).key]);
+        if (!st.times.wiki || nowMs - st.times.wiki >= (haveToday ? 6 * 3600e3 : 30 * 60e3) || st.times.wikiDay !== today) {
           st.times.wiki = nowMs; st.times.wikiDay = today;
           try { const r = await E5.readDays(nevnap && nevnap.days); nevnap = { days: r.days, history: r.history || (nevnap && nevnap.history) || null }; } catch (e) { logErr('Névnap: ' + e.message); }
           if (!nevnap || !nevnap.days || !nevnap.days[E5.bpParts(new Date()).key]) st.times.wiki = nowMs - 5.5 * 3600e3;   // nem sikerült: fél óra múlva újra
