@@ -29,6 +29,8 @@ const MACRO = [
   ['bubor', '3 hónapos bankközi kamat (BUBOR)', 'IR3TIB01HUM156N', '%', 'lvl'],
   ['hozam10', '10 éves állampapír-hozam', 'IRLTLT01HUM156N', '%', 'lvl'],
   ['munkanelk', 'Munkanélküliségi ráta', 'LRHUTTTTHUM156S', '%', 'lvl'],
+  ['lakasar', 'Lakásárak éves változása', 'QHUN628BIS', '%', 'yoy'],
+  ['lakasidx', 'Lakásárindex (2010 = 100)', 'QHUN628BIS', 'pont', 'lvl'],
 ];
 async function readMacro() {
   const out = [];

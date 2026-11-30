@@ -21,6 +21,7 @@ const STEP_MS = (+process.env.LEPES_MP || 60) * 1e3;
 const MAX_PER_ROUND = 15;
 const E = require('./extra4.js');
 const E5 = require('./extra5.js');
+const E6 = require('./extra6.js');
 const { claudeJSON, AI_KEY } = require('./gen.js');
 const ICON = { ...Object.fromEntries(SECTIONS.map(([k, ic]) => [k, ic])), own: '⭐' };
 const bpNow = () => { const d = new Date(), f = (o) => d.toLocaleString('en-GB', { timeZone: 'Europe/Budapest', ...o }); return { date: d.toLocaleDateString('en-CA', { timeZone: 'Europe/Budapest' }), h: +f({ hour: '2-digit', hour12: false }).slice(0, 2), m: +f({ minute: '2-digit' }), dow: f({ weekday: 'short' }) }; };
@@ -94,7 +95,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   const seenSet = new Set(st.seen);
   const cfgs = pushConfigs();
   let settings = new Map(), latest = [], quotes = null, calendar = null, charts = null, macro = null, polls = null, round = 0;
-  let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null;
+  let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null, tv = null, lakas = null;
   // a korábban közzétett adatok visszatöltése (így a ritkán frissülők nem tűnnek el, és nem kell mindent újra letölteni)
   const prevFile = async (name) => {
     try {
@@ -114,6 +115,8 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   { const x = await prevFile('nevnap.json'); if (x) { nevnap = x; delete nevnap.updated; } }
   { const x = await prevFile('lotto.json'); if (x) { lotto = x.draws || null; } }
   { const x = await prevFile('magyarazat.json'); if (x) { magyar = x.items || null; } }
+  { const x = await prevFile('tv.json'); if (x) { tv = x; delete tv.updated; } }
+  { const x = await prevFile('lakas.json'); if (x) { lakas = x; delete lakas.updated; } }
   const due = (k, ms) => !st.times[k] || Date.now() - st.times[k] > ms;
 
   for (;;) {
@@ -396,6 +399,21 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         }
       }
 
+      // ================= 11. kör: TV-műsor, lakáspiac =================
+      {
+        const nowMs = Date.now(), today = E.bpDate();
+        if (!st.times.tv || nowMs - st.times.tv >= 4 * 3600e3 || st.times.tvDay !== today || !tv || tv.date !== today) {
+          if (!st.times.tvTry || nowMs - st.times.tvTry >= 25 * 60e3) {
+            st.times.tvTry = nowMs;
+            try { const x = await E6.readTV(); if (x) { tv = x; st.times.tv = nowMs; st.times.tvDay = today; } } catch (e) { logErr('TV: ' + e.message); }
+          }
+        }
+        if (!st.times.lakas || nowMs - st.times.lakas >= 3 * 3600e3) {
+          st.times.lakas = nowMs;
+          try { lakas = await E6.readHousing(); } catch (e) { logErr('Lakáspiac: ' + e.message); }
+        }
+      }
+
       // tőzsdezárás-összegzés hétköznap 17:10 és 17:59 között (egyszer naponta)
       const bp = bpNow();
       if (quotes && !['Sat', 'Sun'].includes(bp.dow) && bp.h === 17 && bp.m >= 10 && st.times.closeDay !== bp.date) {
@@ -440,6 +458,8 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
       if (nevnap) files['nevnap.json'] = { updated: now, ...nevnap };
       if (lotto) files['lotto.json'] = { updated: now, draws: lotto };
       if (magyar) files['magyarazat.json'] = { updated: now, items: magyar };
+      if (tv) files['tv.json'] = { updated: now, ...tv };
+      if (lakas) files['lakas.json'] = { updated: now, ...lakas };
       if (STATUS.pushOk) st.pushOk = STATUS.pushOk;
       files['allapot.json'] = { updated: now, stateOk: !firstRun0, devs: Object.fromEntries(cfgs.map((c) => [B.deviceId(c), { ...(st.dev[B.deviceId(c)] || {}), ...(c._refreshed ? { refreshed: c._refreshed } : {}) }])), lastRound: lastRound, pushErr: STATUS.pushErr || (Object.values(st.dev).map((d) => d.err).filter(Boolean).sort((a, b) => b.t - a.t)[0] || null), pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
         data: { hirek: latest.length, arfolyam: quotes ? quotes.length : 0, grafikon: charts ? Object.keys(charts).length : 0, naptar: calendar ? calendar.length : 0, mutatok: macro ? macro.length : 0, kutatasok: polls ? polls.polls.length : 0 } };

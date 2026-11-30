@@ -123,3 +123,10 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 ## 10. kör
 - **📊 Heti statisztika** (☰ Több → Hírek, vasárnap 17 órától hétfő estig a kezdőlapon is): elolvasott hírek naponta, kedvenc rovat, a hét témái, a portfólió heti változása, piacok 5 napos mozgása. A telefonon gyűlik, a mai naptól.
 - **🗑️ Menü testreszabása** (☰ Több → Beállítások): bármelyik menüpont elrejthető (a „Rejtett menüpontok” alá kerül). 2 hét használat után az app felajánlja, hogy elrejtse a sosem megnyitottakat.
+
+## 11. kör
+- **❓ Miért mozdult?** – az Árfolyamok fülön a nagyot mozduló papíroknál (pl. BUX ±1,3%, részvény ±3%, forint ±0,6%) „❓ Miért?” gomb: a kapcsolódó friss hírek.
+- **🗳️ Választási becslés** (☰ Több → Hírek): az utolsó kutatások átlaga + egyszerű mandátumbecslés félkör-ábrán (figyelmeztetéssel: a valódi rendszer vegyes, az eredmény ettől eltérhet).
+- **🏠 Lakáspiac** (☰ Több → Pénz): országos lakásárindex és éves változás (BIS, negyedéves), régiós (Győr–Moson–Sopron), lakásár- és hitelhírek.
+- **📺 Ma a tévében** (☰ Több → Mindennapok, 16 órától a kezdőlapon is): ajánlott esti műsorok (sport, élő, show, a kedvenc csapatod), minden csatorna esti műsora, 📅 naptárba. Forrás: PORT.hu.
+- **Telex tartalék**: ha a Telex letiltja a lekérést, a cikkei a Google Hírekből jönnek.

@@ -306,6 +306,17 @@ ol.steps{padding-left:20px;font-size:14px;line-height:1.5}ol.steps li{margin:4px
 .wkbars b{font-size:12px}.wkbars small{color:var(--tx2);font-size:11px}
 .hidbtn{display:block;width:100%;margin:14px 0 6px;border:1px dashed var(--line);background:none;color:var(--tx2);border-radius:12px;padding:9px;font-weight:700;cursor:pointer}
 .tidy{border:1px solid rgba(255,170,0,.5);background:rgba(255,170,0,.1);border-radius:12px;padding:10px 12px;margin-top:10px}.tidy b{display:block}.tidy small{color:var(--tx2)}
+
+.whyb{display:block;margin:6px auto 0;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.vrow{display:grid;grid-template-columns:110px 1fr 54px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.vrow b{text-align:right}
+.vbar{background:var(--bg);border-radius:6px;height:16px;overflow:hidden}.vbar i{display:block;height:100%;border-radius:6px}
+.v5{position:relative;height:16px;margin:-2px 62px 6px 118px;border-top:1px dashed var(--tx2)}.v5 small{color:var(--tx2);font-size:11px}
+svg.parl{width:100%;max-width:420px;display:block;margin:4px auto;color:var(--tx)}
+.pdot{width:12px;height:12px;border-radius:50%;flex:none;margin-right:8px}
+.tvr{display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)}.tvr>b{min-width:44px;font-variant-numeric:tabular-nums}
+.tvr .g small{display:block;color:var(--tx2);font-size:12px}.tvr.hot{background:rgba(245,197,66,.08)}.tvr.now{background:rgba(77,163,255,.12);border-radius:8px}
+.livetag{background:#ff3b30;color:#fff;font-size:10.5px;font-weight:800;border-radius:4px;padding:1px 5px;vertical-align:middle}
+.mini small{display:block}
 </style>
 </head>
 <body>
@@ -2193,6 +2204,121 @@ document.addEventListener('change', (e) => { const k = e.target.dataset && e.tar
 TILES.push(['week', '📊', 'Heti statisztika'], ['menu', '🗑️', 'Menü testreszabása']);
 GROUPS5[0][1].unshift('week'); GROUPS5[3][1].splice(2, 0, 'menu');
 Object.assign(TAGS5, { week: 'statisztika heti összegzés olvasás', menu: 'takarítás elrejtés menü testreszabás' });
+
+
+// =====================================================================
+// 11. KÖR: ❓ miért mozdult?, 🗳️ választási becslés, 🏠 lakáspiac, 📺 ma este a tévében
+// =====================================================================
+// ---------- ❓ Miért mozdult? ----------
+const WHY_KW = { BUX: ['BUX', 'tőzsde', 'Budapesti Értéktőzsde', 'OTP', 'MOL', 'Richter'], 'EUR/HUF': ['forint', 'euró', 'MNB', 'jegybank', 'kamat', 'Varga Mihály'], 'USD/HUF': ['forint', 'dollár', 'MNB', 'Fed'], 'Magyar Telekom': ['Telekom'], 'Bitcoin': ['bitcoin', 'kripto'], 'Ethereum': ['ethereum', 'kripto'], 'Arany': ['arany'], 'Brent olaj': ['olaj', 'OPEC'], 'S&P 500': ['Wall Street', 'S&P', 'Fed', 'tőzsde'], 'DAX': ['DAX', 'német tőzsde'] };
+const BIG = (q) => { const a = Math.abs(q.chg || 0), n = q.name; return n === 'EUR/HUF' || n === 'USD/HUF' || /\/HUF$/.test(n) ? a >= 0.6 : n === 'BUX' || /S&P|DAX|Nasdaq/.test(n) ? a >= 1.3 : /Bitcoin|Ethereum/.test(n) ? a >= 4 : a >= 3; };
+let whyQ = null;
+function whyNews(q) {
+  const kws = (WHY_KW[q.name] || [q.name.split(' ')[0]]).concat(WHY_KW[q.name] ? [] : []), since = Date.now() - 30 * 3600e3;
+  return visibleItems().filter((it) => Date.parse(it.t) >= since && kws.some((k) => kwMatch(it.title + ' ' + (it.d || ''), k))).slice(0, 12);
+}
+EXTRA_PANELS.why = () => {
+  const q = whyQ; if (!q) return '';
+  const ns = whyNews(q);
+  return '<div class="dash" style="cursor:default;margin-bottom:10px"><span class="big">' + (q.chg >= 0 ? '📈' : '📉') + '</span><div><b>' + esc(q.name) + ': ' + chgTxt(q.chg) + '</b><small>most ' + fmt(q.price) + ' ' + esc(q.unit || '') + '</small></div></div>' +
+    (ns.length ? '<h4 class="st">Friss hírek, amik összefügghetnek vele</h4>' + ns.map(itemHTML).join('') : '<p style="color:var(--tx2)">Nem találtam hozzá kapcsolódó friss hírt. Lehet, hogy a mozgás a nemzetközi piacokkal együtt történt.</p>') +
+    '<p class="note" style="text-align:left">A hírek kulcsszó alapján kerültek ide – nem biztos, hogy ezek okozták a mozgást.</p>';
+};
+const _render11 = render;
+render = function () {
+  _render11(); addWhy();
+};
+function addWhy() {
+  if (view !== 'quotes') return;
+  document.querySelectorAll('#main [data-sym]').forEach((card) => {
+    const q = curQuotes().find((x) => x.sym === card.dataset.sym); if (!q || q.chg == null || !BIG(q) || card.querySelector('.whyb')) return;
+    card.insertAdjacentHTML('beforeend', '<button class="whyb" data-why="' + esc(q.sym) + '">❓ Miért?</button>');
+  });
+}
+setInterval(addWhy, 5000);
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-why]'); if (!b) return; e.preventDefault(); e.stopPropagation(); whyQ = curQuotes().find((x) => x.sym === b.dataset.why); openPanel('why'); }, true);
+TILES.push(['why', '❓', 'Miért mozdult?']); HIDE = HIDE.includes('why') ? HIDE : HIDE.concat('why');   // csak az árfolyam-kártyákról nyílik
+
+// ---------- 🗳️ Választási becslés ----------
+const PCOL = { 'TISZA': '#2f6fe0', 'Fidesz–KDNP': '#f28c28', 'Mi Hazánk': '#3a8a3a', 'DK': '#1d5fa7', 'MKKP': '#e0457b', 'Momentum': '#8b3ccf', 'MSZP': '#d2302c', 'Jobbik': '#1a8f7a', 'LMP': '#6cbf3e' };
+function dhondt(votes, seats) {
+  const res = Object.fromEntries(Object.keys(votes).map((k) => [k, 0]));
+  for (let s = 0; s < seats; s++) { let best = null, bv = -1; for (const [k, v] of Object.entries(votes)) { const q = v / (res[k] + 1); if (q > bv) { bv = q; best = k; } } res[best]++; }
+  return res;
+}
+EXTRA_PANELS.valasztas = () => '<div id="vlBox"><div class="skel" style="height:220px"></div></div>';
+EXTRA_AFTER.valasztas = async () => {
+  let d = null; try { d = await getRaw('kozvelemeny.json', 30 * 60e3); } catch (e) {}
+  if (!d || !d.polls || !d.polls.length) { $('#vlBox').innerHTML = '<p style="color:var(--tx2)">Nincs elérhető kutatás.</p>'; return; }
+  const parties = (d.parties || []).filter((p) => !/method|módszer|other|egyéb|lead|undecided|minta/i.test(p));
+  const recent = d.polls.filter((p) => Date.now() - Date.parse(p.date) < 45 * 86400e3).slice(0, 10), use = recent.length >= 3 ? recent : d.polls.slice(0, 6);
+  const avg = {}; parties.forEach((p) => { const v = use.map((x) => x.vals[p]).filter((x) => x != null); if (v.length) avg[p] = v.reduce((a, b) => a + b, 0) / v.length; });
+  const sum = Object.values(avg).reduce((a, b) => a + b, 0) || 1, pct = Object.fromEntries(Object.entries(avg).map(([k, v]) => [k, (v / sum) * 100]));
+  const inParl = Object.fromEntries(Object.entries(pct).filter(([, v]) => v >= 5)), seats = dhondt(inParl, 199);
+  const ord = Object.entries(pct).sort((a, b) => b[1] - a[1]);
+  let h = '<p style="color:var(--tx2);font-size:13px;margin:0 0 8px">Az utolsó ' + use.length + ' kutatás átlaga (' + new Date(use[use.length - 1].date).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }) + ' – ' + new Date(use[0].date).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }) + '), a pártot választók között.</p>';
+  h += ord.map(([p, v]) => '<div class="vrow"><span>' + esc(p) + '</span><div class="vbar"><i style="width:' + Math.min(100, v) + '%;background:' + (PCOL[p] || '#888') + '"></i></div><b>' + v.toFixed(1).replace('.', ',') + '%</b></div>').join('');
+  h += '<div class="v5"><i style="left:5%"></i><small>5%-os küszöb</small></div>';
+  // félköríves parlament
+  const order = Object.entries(seats).filter(([, n]) => n).sort((a, b) => b[1] - a[1]), dots = [];
+  order.forEach(([p, n]) => { for (let i = 0; i < n; i++) dots.push(PCOL[p] || '#888'); });
+  const rows = 8, R0 = 60, R1 = 150, pts = [];
+  for (let r = 0; r < rows; r++) { const R = R0 + (R1 - R0) * r / (rows - 1), cnt = Math.round(199 * R / (rows * (R0 + R1) / 2)); for (let k = 0; k < cnt; k++) { const a = Math.PI * (1 - k / (cnt - 1 || 1)); pts.push([a, R]); } }
+  pts.sort((x, y) => y[0] - x[0]); const P = pts.slice(0, 199);
+  h += '<h4 class="st">Becsült mandátumok (199)</h4><svg viewBox="-160 -160 320 170" class="parl">' + P.map(([a, R], i) => '<circle cx="' + (R * Math.cos(a)).toFixed(1) + '" cy="' + (-R * Math.sin(a)).toFixed(1) + '" r="5.2" fill="' + (dots[i] || 'var(--line)') + '"/>').join('') + '<text x="0" y="-10" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">199</text></svg>';
+  h += order.map(([p, n]) => '<div class="li"><span class="pdot" style="background:' + (PCOL[p] || '#888') + '"></span><div class="g">' + esc(p) + '</div><b>' + n + (n >= 133 ? ' · ⅔' : n >= 100 ? ' · többség' : '') + '</b></div>').join('');
+  h += '<p class="note" style="text-align:left">⚠️ Egyszerű becslés: a 199 mandátumot a listás szavazatok arányában (d\'Hondt-módszerrel, 5%-os küszöbbel) osztja el. A valódi magyar rendszerben 106 egyéni körzet is van, ahol a győztes mindent visz – ezért a tényleges eredmény ettől jelentősen eltérhet. Forrás: Wikipédia, a kutatóintézetek közzétett adatai.</p>';
+  $('#vlBox').innerHTML = h;
+};
+
+// ---------- 🏠 Lakáspiac ----------
+EXTRA_PANELS.lakas = () => '<div id="lkBox"><div class="skel"></div><div class="skel"></div></div>';
+EXTRA_AFTER.lakas = async () => {
+  let d = null, m = null; try { d = await getRaw('lakas.json', 30 * 60e3); } catch (e) {} try { m = (await getRaw('makro.json', 3600e3)).items || []; } catch (e) {}
+  const yoy = m && m.find((x) => x.id === 'lakasar'), idx = m && m.find((x) => x.id === 'lakasidx');
+  let h = '';
+  if (yoy) h += '<div class="hero" style="background:linear-gradient(135deg,#0f9d77,#0a6e86)"><small>Lakásárak egy év alatt (országos, ' + yoy.date.slice(0, 4) + '. ' + (Math.floor((+yoy.date.slice(5, 7) - 1) / 3) + 1) + '. negyedév)</small><p>' + (yoy.value >= 0 ? '+' : '') + String(yoy.value).replace('.', ',') + '%</p></div>' + (yoy.hist && yoy.hist.length > 3 ? lineSVG(yoy.hist.map((v, i) => [yoy.dates[i], v])) : '');
+  if (idx) h += '<div class="li"><div class="g">Lakásárindex (2010 = 100)<small>' + idx.value + ' pont · vagyis a lakások ma kb. ' + (idx.value / 100).toFixed(1).replace('.', ',') + '-szer annyiba kerülnek, mint 2010-ben</small></div></div>';
+  if (!yoy && !idx) h += '<p style="color:var(--tx2);font-size:13px">Az árindex a következő frissítés után jelenik meg (forrás: BIS/FRED, negyedévente).</p>';
+  const grp = (k, t) => (d && d[k] && d[k].length ? '<h4 class="st">' + t + '</h4>' + d[k].slice(0, 6).map(listLink).join('') : '');
+  h += grp('regio', '📍 Győr–Moson–Sopron') + grp('orszag', '🏠 Lakásárak, albérletek') + grp('hitel', '🏦 Lakáshitel, támogatások');
+  h += '<p class="note" style="text-align:left">Az árindex negyedéves, országos adat (BIS). Megyei árakat ingyenesen, megbízhatóan nem közöl senki, ezért a régiót hírek alapján mutatom.</p>';
+  $('#lkBox').innerHTML = h;
+};
+
+// ---------- 📺 Ma este a tévében ----------
+let TV = null;
+async function loadTV() { try { TV = await getRaw('tv.json', 30 * 60e3); } catch (e) {} }
+loadTV(); setInterval(() => { if (!document.hidden) loadTV(); }, 30 * 60e3);
+const TV_HOT = ['élő', 'labdarúgás', 'futball', 'bajnokok ligája', 'forma-1', 'forma–1', 'f1', 'x-faktor', 'sztárban sztár', 'a nagy duett', 'híradó', 'tények', 'fókusz', 'kézilabda', 'vízilabda', 'nb i', 'konferencia-liga', 'európa-liga', 'válogatott'];
+const tvHot = (p) => p.live || TV_HOT.some((k) => fold(p.title + ' ' + p.ep).includes(fold(k))) || S.sport.teams.some((t) => kwMatch(p.title + ' ' + p.ep, t));
+EXTRA_PANELS.tv = () => {
+  if (!TV || TV.date !== isoDay(new Date())) return '<p style="color:var(--tx2)">A mai műsor a következő frissítés után jelenik meg.</p>';
+  const now = Date.now(), cur = (p) => Date.parse(p.t) <= now && now < Date.parse(p.e || p.t) + 1;
+  let h = '<div class="seg" id="tvSeg"><button data-tv="hot" class="on">⭐ Ajánlott</button><button data-tv="all">Minden csatorna</button></div><div id="tvList"></div><p class="note" style="text-align:left">Forrás: PORT.hu. 17 óra és éjfél közötti műsor.</p>';
+  setTimeout(() => drawTV('hot'), 0);
+  return h;
+};
+function drawTV(mode) {
+  const now = Date.now(), box = $('#tvList'); if (!box || !TV) return;
+  const row = (c, p) => '<div class="tvr' + (Date.parse(p.t) <= now && (!p.e || now < Date.parse(p.e)) ? ' now' : '') + (tvHot(p) ? ' hot' : '') + '"><b>' + hm4(p.t) + '</b><div class="g">' + esc(p.title) + (p.ep ? ' <small>' + esc(p.ep) + '</small>' : '') + (p.live ? ' <span class="livetag">ÉLŐ</span>' : '') + '<small>' + esc(c.name) + '</small></div>' + (Date.parse(p.t) > now ? calBtn('📺 ' + p.title + ' (' + c.name + ')', p.t, Math.max(15, Math.round((Date.parse(p.e || p.t) - Date.parse(p.t)) / 60e3)) || 60, c.name) : '') + '</div>';
+  if (mode === 'hot') {
+    const all = TV.channels.flatMap((c) => c.progs.filter((p) => tvHot(p) && (!p.e || Date.parse(p.e) > now)).map((p) => [c, p])).sort((a, b) => Date.parse(a[1].t) - Date.parse(b[1].t));
+    box.innerHTML = all.length ? all.slice(0, 40).map(([c, p]) => row(c, p)).join('') : '<p style="color:var(--tx2)">Ma este nincs kiemelt műsor (sport, élő, show).</p>';
+  } else box.innerHTML = TV.channels.map((c) => '<h4 class="st">' + esc(c.name) + '</h4>' + c.progs.filter((p) => !p.e || Date.parse(p.e) > now).map((p) => row(c, p)).join('')).join('');
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-tv]'); if (!b) return; document.querySelectorAll('#tvSeg button').forEach((x) => x.classList.toggle('on', x === b)); drawTV(b.dataset.tv); });
+PARTS6.tv = () => {
+  if (new Date().getHours() < 16 || !TV || TV.date !== isoDay(new Date())) return '';
+  const now = Date.now(), hot = TV.channels.flatMap((c) => c.progs.filter((p) => tvHot(p) && Date.parse(p.t) > now - 30 * 60e3).map((p) => [c, p])).sort((a, b) => Date.parse(a[1].t) - Date.parse(b[1].t)).slice(0, 3);
+  if (!hot.length) return '';
+  return '<div class="mini" data-open="tv"><span>📺</span><div><b>Ma este</b>' + hot.map(([c, p]) => '<small>' + hm4(p.t) + ' ' + esc(p.title) + ' – ' + esc(c.name) + (p.live ? ' · ÉLŐ' : '') + '</small>').join('') + '</div></div>';
+};
+HOME_BLOCKS.splice(HOME_BLOCKS.findIndex((b) => b[0] === 'mini') + 1, 0, ['tv', '📺 Ma este a tévében (16 órától)']);
+
+TILES.push(['tv', '📺', 'Ma a tévében'], ['valasztas', '🗳️', 'Választási becslés'], ['lakas', '🏠', 'Lakáspiac']);
+GROUPS5[2][1].push('tv'); GROUPS5[0][1].splice(3, 0, 'valasztas'); GROUPS5[1][1].push('lakas');
+Object.assign(TAGS5, { tv: 'tévé tv műsor ma este port', valasztas: 'választás mandátum parlament párt becslés kutatás', lakas: 'lakás ingatlan albérlet lakáshitel csok ár' });
 
 </script>
 </body>
