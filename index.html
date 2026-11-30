@@ -1514,6 +1514,11 @@ document.addEventListener('click', async (e) => { if (e.target.closest('#instNow
 // ---------- 🔁 Automatikus értesítés-frissítés ----------
 // Ha a telefon értesítési feliratkozása lejár vagy megváltozik, az app magától újra feliratkozik ugyanazzal a kulccsal,
 // és (GitHub-kulccsal) titkosítva feltölti az újat – a szerver onnantól azt használja, a PUSH_CONFIG-ot nem kell cserélni.
+// a GitHubra írás sorban, egymás után (két egyidejű írás 409-es ütközést okozna); ütközésnél egyszer újrapróbálja
+let ghQ = Promise.resolve();
+const ghSerial = (fn) => (ghQ = ghQ.then(fn, fn));
+const _sync0 = syncSettings;
+syncSettings = () => ghSerial(async () => { await _sync0(); if (/409|422/.test(syncState)) { await new Promise((r) => setTimeout(r, 2000)); await _sync0(); } });
 const pubHash = async (pub) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pub))).slice(0, 16);
 async function uploadSub(sub) {
   const ri = repoInfo(); if (!ghToken() || !ri) return false;
@@ -1539,7 +1544,7 @@ async function checkSub(force) {
     if (!known) { localStorage.setItem('hirapp-sub-known', ep); return; }   // első alkalom: a mostani kód az ismert
     if (known === ep && localStorage.getItem('hirapp-sub-up') !== 'pending') return;
     // megváltozott a kód
-    if (await uploadSub(sub).catch(() => false)) { localStorage.setItem('hirapp-sub-known', ep); localStorage.removeItem('hirapp-sub-up'); subWarn = null; syncSettings(); toast('🔁 Értesítések frissítve – nem kell a PUSH_CONFIG-ot cserélni'); }
+    const up = () => ghSerial(() => uploadSub(sub)); if (await up().catch(() => new Promise((r) => setTimeout(r, 2000)).then(up)).catch(() => false)) { localStorage.setItem('hirapp-sub-known', ep); localStorage.removeItem('hirapp-sub-up'); subWarn = null; syncSettings(); toast('🔁 Értesítések frissítve – nem kell a PUSH_CONFIG-ot cserélni'); }
     else { localStorage.setItem('hirapp-sub-up', 'pending'); subWarn = { cfg: JSON.stringify({ vapidPublic: k.pub, vapidPrivate: k.priv, sub: sub.toJSON() }) }; showSubWarn(); }
   } catch (e) { console.warn('checkSub', e); }
 }
