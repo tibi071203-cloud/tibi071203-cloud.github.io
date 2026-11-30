@@ -281,6 +281,16 @@ ol.steps{padding-left:20px;font-size:14px;line-height:1.5}ol.steps li{margin:4px
 .tbtns{display:flex;gap:6px;margin-top:6px}.tb{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:650;cursor:pointer}
 .nvme{background:rgba(245,197,66,.12);border-radius:10px}
 #calSheet,#exSheet{z-index:260}
+
+.nmode{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0;cursor:pointer;background:var(--bg)}
+.nmode.on{border-color:var(--acc);background:rgba(77,163,255,.10)}.nmode b{display:block}.nmode small{color:var(--tx2);font-size:12.5px}
+.nmode input{margin-top:4px}.inp.mini2{display:inline-block;width:auto;padding:2px 6px;margin:0 2px}
+
+.isread{opacity:.5}.isread:hover{opacity:.8}
+.bar button{position:relative}
+.ubadge{position:absolute;top:2px;left:calc(50% + 6px);background:#ff3b30;color:#fff;font:800 10px system-ui;font-style:normal;border-radius:999px;padding:1px 5px;min-width:16px;text-align:center}
+.unreadbar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:650}
+.unreadbar button{border:0;background:none;color:var(--acc);font-weight:750;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1109,7 +1119,7 @@ const _savePF = savePF;
 savePF = function () { _savePF(); S.pf = PF; saveSettings(); };
 
 // a saját források hírei csak annál látszanak, aki felvette őket
-const visibleItems = () => ((friss && friss.items) || []).filter((it) => it.sec !== 'own' || S.feeds.some((f) => f.name === it.source));
+let visibleItems = () => ((friss && friss.items) || []).filter((it) => it.sec !== 'own' || S.feeds.some((f) => f.name === it.source));
 
 // ---------- Legfontosabb hírek (ahány lap írt róla) ----------
 function topClusters(hours = 24) {
@@ -1929,6 +1939,113 @@ homeHTML = function () {
 
 TILES.push(['names', '🎂', 'Névnapok'], ['holidays', '🏖️', 'Ünnepek'], ['lotto', '🎰', 'Lottó'], ['history', '📜', 'Ma történt']);
 if (location.hash === '#lotto') setTimeout(() => openPanel('lotto'), 500);
+
+
+// =====================================================================
+// 7. KÖR: okosabb értesítések – mód (minden / csak a fontosak / óránkénti összesítő) + napi korlát
+// =====================================================================
+if (!S.notifMode) S.notifMode = 'all'; if (!S.minSrc) S.minSrc = 2; if (S.dailyCap == null) S.dailyCap = 0;
+function notifModeHTML() {
+  const opt = (v, t, d) => '<label class="nmode' + (S.notifMode === v ? ' on' : '') + '"><input type="radio" name="nmode" value="' + v + '"' + (S.notifMode === v ? ' checked' : '') + '><div><b>' + t + '</b><small>' + d + '</small></div></label>';
+  return '<div id="nmodeBox"><h4 class="st">Mennyi értesítés jöjjön?</h4>' +
+    opt('all', '📣 Minden új hír', 'Azonnal, minden témába vágó hírről (eddigi működés).') +
+    opt('important', '🔥 Csak a fontosak', 'Csak ha legalább <select class="inp mini2" id="minSrc">' + [2, 3, 4].map((n) => '<option' + (S.minSrc === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select> különböző lap ír ugyanarról az eseményről.') +
+    opt('digest', '🕐 Óránkénti összesítő', 'Óránként egyetlen értesítés: „12 új hír az elmúlt órában” + a 4 legfrissebb cím.') +
+    '<label class="sw"><span>Napi korlát<small style="display:block;color:var(--tx2);font-size:12px">Ennyi hír-értesítés után csak a 🔑 kulcsszavas hírek jönnek.</small></span><select class="inp" id="dailyCap" style="width:auto;margin:0">' + [0, 10, 20, 30, 50, 100].map((n) => '<option value="' + n + '"' + (S.dailyCap === n ? ' selected' : '') + '>' + (n ? n + ' / nap' : 'nincs') + '</option>').join('') + '</select></label>' +
+    '<p style="color:var(--tx2);font-size:12.5px;margin:4px 0 0">A 🔑 kulcsszavas hírek, az árfolyam-riasztások, a sport, a lottó és az időjárás-riasztás minden módban jönnek. ' + (ghToken() ? '' : '<b>Kell hozzá a ☁️ Szinkronizálás.</b>') + '</p><p class="syncst">' + esc(syncState || '') + '</p></div>';
+}
+const _notifAfter = EXTRA_AFTER.notif;
+EXTRA_AFTER.notif = async () => { if (_notifAfter) await _notifAfter(); const body = $('#panelBody'); if (body && !$('#nmodeBox')) body.insertAdjacentHTML('afterbegin', notifModeHTML()); };
+$('#panelBody').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.name === 'nmode') { S.notifMode = t.value; saveSettings(); const b = $('#nmodeBox'); if (b) b.outerHTML = notifModeHTML(); toast({ all: 'Minden hírről szólok', important: 'Csak a fontos eseményekről szólok', digest: 'Óránként egy összesítő jön' }[t.value]); }
+  else if (t.id === 'minSrc') { S.minSrc = +t.value; saveSettings(); }
+  else if (t.id === 'dailyCap') { S.dailyCap = +t.value; saveSettings(); }
+});
+
+
+// =====================================================================
+// 8. KÖR: tiltólista, olvasottnak jelölés + olvasatlan-számláló, beállítások mentése/visszatöltése, napszak szerinti téma
+// =====================================================================
+if (!Array.isArray(S.mute)) S.mute = [];
+const muted = (text) => S.mute.some((w) => kwMatch(text, w));
+// a hírlisták (Friss, Legfontosabb, trendek, Neked szóló) a tiltott szavakat tartalmazó híreket kihagyják
+const _visibleItems = visibleItems;
+visibleItems = () => _visibleItems().filter((it) => !muted(it.title + ' ' + (it.d || '')));
+const _chipArr8 = chipArr;
+chipArr = (id) => (id === 'mu' ? S.mute : _chipArr8(id));
+EXTRA_PANELS.mute = () => '<p style="color:var(--tx2);font-size:14px;margin:0">Az itt megadott szavakat tartalmazó hírekről nem jön értesítés, és a Friss / Legfontosabb listákban sem jelennek meg. (A 🔑 kulcsszavas hírek ettől függetlenül jönnek.)</p>' + chipEditor('mu', S.mute, 'pl. bulvár, valóságshow, egy név') + syncLine();
+GROUPS5[3][1].splice(2, 0, 'mute');
+TAGS5.mute = 'tiltólista némítás elrejtés nem érdekel blokk';
+
+// ---------- ✅ olvasottnak jelölés ----------
+let READ = new Set(ls5('hirapp-read', []));
+const saveRead = () => { const a = [...READ]; localStorage.setItem('hirapp-read', JSON.stringify(a.slice(-2500))); };
+function markRead(root) {
+  (root || document).querySelectorAll('#main a[href^="http"], #story a[href^="http"], #sPanel a[href^="http"]').forEach((a) => {
+    const box = a.closest('.fi, .top, .item, article, .li') || a; box.classList.toggle('isread', READ.has(a.href) || READ.has(a.getAttribute('href')));
+  });
+  updUnread();
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="http"]'); if (!a || !a.closest('#main, #story, #sPanel, #sSearch')) return; READ.add(a.href); READ.add(a.getAttribute('href')); saveRead(); setTimeout(() => markRead(), 50); }, true);
+function unreadCount() { const since = Date.now() - 24 * 3600e3; return visibleItems().filter((it) => Date.parse(it.t) >= since && !READ.has(it.link)).length; }
+function updUnread() {
+  const b = document.querySelector('.bar button[data-v="friss"]'); if (!b) return;
+  let dot = b.querySelector('.ubadge'); const n = unreadCount();
+  if (!n) { if (dot) dot.remove(); return; }
+  if (!dot) { dot = document.createElement('i'); dot.className = 'ubadge'; b.appendChild(dot); }
+  dot.textContent = n > 99 ? '99+' : n;
+}
+const _render8 = render;
+render = function () { _render8(); markRead(); if (view === 'friss' && friss) { const c = unreadCount(); const host = $('#frissList'); if (host && !$('#unreadBar')) host.insertAdjacentHTML('beforebegin', '<div id="unreadBar" class="unreadbar"><span>' + (c ? '🟦 ' + c + ' olvasatlan az elmúlt 24 órában' : '✅ Mindent elolvastál') + '</span>' + (c ? '<button id="markAll">Mind olvasott</button>' : '') + '</div>'); } };
+document.addEventListener('click', (e) => { if (e.target.closest('#markAll')) { visibleItems().forEach((it) => READ.add(it.link)); saveRead(); const u = $('#unreadBar'); if (u) u.remove(); render(); toast('Minden olvasottnak jelölve'); } });
+setInterval(() => { if (!document.hidden) { markRead(); const u = $('#unreadBar'); if (u && view === 'friss') { const c = unreadCount(); u.querySelector('span').textContent = c ? '🟦 ' + c + ' olvasatlan az elmúlt 24 órában' : '✅ Mindent elolvastál'; } } }, 20e3);
+// a Friss lista frissülésekor is
+new MutationObserver(() => markRead()).observe($('#main'), { childList: true, subtree: false });
+setTimeout(() => markRead(), 1500);
+
+// ---------- 💾 beállítások mentése / visszatöltése ----------
+EXTRA_PANELS.backup = () => '<p style="color:var(--tx2);font-size:14px;margin:0">Egy fájlba menti az összes beállításodat: kulcsszavak, tiltólista, portfólió, figyelőlista, riasztások, csapatok, ismerősök, lottószámok, város, kezdőlap, kedvencek, téma. Új telefonon vagy újratelepítés után egy gombbal visszatöltheted.</p>' +
+  '<button class="btn" id="bkSave">💾 Mentés fájlba</button>' +
+  '<label class="sw"><span>A GitHub-kulccsal és az értesítési kulcsokkal együtt<small style="display:block;color:var(--tx2);font-size:12px">Így az új telefonon semmit nem kell újra beállítani – de a fájl TITKOS lesz, senkinek ne küldd el!</small></span><input type="checkbox" id="bkSecret"></label>' +
+  '<h4 class="st">Visszatöltés</h4><input type="file" id="bkFile" accept=".json,application/json" class="inp">' +
+  '<p class="note" style="text-align:left">Visszatöltés után az app újraindul.</p>';
+GROUPS5[3][1].push('backup'); TAGS5.backup = 'mentés visszaállítás biztonsági másolat export import új telefon';
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#bkSave')) return;
+  const secret = $('#bkSecret') && $('#bkSecret').checked, data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith('hirapp-')) continue; if (!secret && (k === 'hirapp-gh-token' || k === 'hirapp-vapid')) continue; if (k === 'hirapp-read' || k.startsWith('hirapp-cache')) continue; data[k] = localStorage.getItem(k); }
+  const blob = new Blob([JSON.stringify({ app: 'napi-hirek', v: 1, t: new Date().toISOString(), secret, data }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'napi-hirek-beallitasok-' + new Date().toISOString().slice(0, 10) + (secret ? '-TITKOS' : '') + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+  toast('Elmentve' + (secret ? ' – a fájl titkos, vigyázz rá!' : ''));
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.id !== 'bkFile' || !e.target.files[0]) return;
+  try {
+    const j = JSON.parse(await e.target.files[0].text());
+    if (j.app !== 'napi-hirek' || !j.data) throw new Error('Ez nem a Napi Hírek mentése');
+    if (!confirm('Biztosan visszatöltöd? A mostani beállítások felülíródnak.')) return;
+    for (const [k, v] of Object.entries(j.data)) if (k.startsWith('hirapp-')) localStorage.setItem(k, v);
+    toast('Visszatöltve – újraindítás…'); setTimeout(() => location.reload(), 800);
+  } catch (err) { toast('Hiba: ' + err.message); }
+});
+
+// ---------- 🌗 napszak szerinti téma (este sötét, nappal világos) ----------
+const nightNow = () => { const h = new Date().getHours(); return h >= 19 || h < 7; };
+const _applyLook = applyLook;
+applyLook = function () {
+  if (LOOK.theme === 'night') { document.documentElement.setAttribute('data-theme', nightNow() ? 'dark' : 'light'); document.body.style.zoom = LOOK.zoom; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = nightNow() ? '#0b1220' : '#f2f5fa'; return; }
+  _applyLook();
+};
+setInterval(() => { if (LOOK.theme === 'night') applyLook(); }, 5 * 60e3);
+const _lookPanel = EXTRA_PANELS.look;
+EXTRA_PANELS.look = () => _lookPanel().replace("['dark', '🌙 Sötét']", '').replace(/(<div class="seg" id="lkTheme">[\s\S]*?)(<\/div>)/, '$1<button data-v="night" class="' + (LOOK.theme === 'night' ? 'on' : '') + '">🌗 Napszak</button>$2') +
+  '<p style="color:var(--tx2);font-size:12.5px;margin:2px 0 8px">🌗 Napszak: 19:00 és 7:00 között sötét, nappal világos.</p>' +
+  '<h4 class="st">Éjszakai csend</h4>' + '<label class="sw"><span>Csendes idő 22:00–7:00<small style="display:block;color:var(--tx2);font-size:12px">Ilyenkor csak a 🔑 kulcsszavas hírekről és a riasztásokról jön értesítés.</small></span><input type="checkbox" id="qNight"' + (S.quiet.on ? ' checked' : '') + '></label>';
+document.addEventListener('change', (e) => { if (e.target.id === 'qNight') { S.quiet = { on: e.target.checked, from: S.quiet.on ? S.quiet.from : 22, to: S.quiet.on ? S.quiet.to : 7 }; if (e.target.checked && !S.quiet.from) S.quiet.from = 22; saveSettings(); toast(e.target.checked ? 'Éjszakai csend bekapcsolva' : 'Kikapcsolva'); } });
+applyLook();
+
+TILES.push(['mute', '🚫', 'Tiltólista'], ['backup', '💾', 'Mentés, visszatöltés']);
 
 </script>
 </body>

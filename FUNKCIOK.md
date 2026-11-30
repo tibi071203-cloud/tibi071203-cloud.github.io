@@ -97,3 +97,21 @@ Ha a kulcs lejár, készíts egy újat, és illeszd be ugyanide.
 | **🖼️ Megosztás képként** | A sztori nézetben és a „Legfontosabb” listában: szép képkártya a hírről, Messengerre/Instára küldhető. | |
 | **📜 Ma történt** (+ kezdőlap) | Történelmi események az adott napon, magyar vonatkozásúak előre. | Forrás: magyar Wikipédia. |
 | **🤖 Magyarázd el** | A legfontosabb eseményekhez 3–4 mondatos háttér-magyarázat (sztori nézet, Legfontosabb lista). | Csak Claude API-kulccsal működik (ANTHROPIC_API_KEY titok + 1 sor a friss.yml-be). Kb. 1–2 Ft hírenként. |
+
+## 7. kör – okosabb értesítések
+
+**☰ Több → 🔔 Értesítések és szűrők → „Mennyi értesítés jöjjön?”**
+- **📣 Minden új hír** – az eddigi működés.
+- **🔥 Csak a fontosak** – csak ha legalább 2/3/4 különböző lap ír ugyanarról az eseményről (12 órán belül), egyszer.
+- **🕐 Óránkénti összesítő** – óránként 1 értesítés („12 új hír az elmúlt órában” + 4 cím).
+- **Napi korlát** – ennyi hír-értesítés után csak a kulcsszavasak jönnek (egyszer szól, ha elérted).
+A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden módban jönnek. Kell hozzá a ☁️ Szinkronizálás.
+
+## 8. kör
+
+| Hol | Mit tud |
+|---|---|
+| **☰ Több → 🚫 Tiltólista** | Az itt megadott szavakat tartalmazó hírekről nem jön értesítés, és a Friss / Legfontosabb listákban sem látszanak (a kulcsszavas hírek ettől függetlenül jönnek). |
+| **Olvasottnak jelölés** | A megnyitott hírek halványak lesznek; a Friss gombon piros szám mutatja az elmúlt 24 óra olvasatlan híreit, a Friss fül tetején „Mind olvasott” gomb. |
+| **☰ Több → 💾 Mentés, visszatöltés** | Minden beállítás egy fájlba (opcionálisan a GitHub- és értesítési kulcsokkal együtt – akkor a fájl titkos!), és visszatöltés egy gombbal. |
+| **☰ Több → 🔤 Megjelenés** | 🌗 Napszak téma: 19–7 óra között sötét, nappal világos. Éjszakai csend 22–7 egy kapcsolóval. |

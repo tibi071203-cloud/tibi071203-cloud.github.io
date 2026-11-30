@@ -153,6 +153,15 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         if (cl) cl.items.push(it); else clusters.push({ tk, items: [it] });
       }
       clusters.forEach((c) => st.recent.push({ tk: c.tk, t: Date.now() }));
+      // eseménykövetés 12 órán át: hány különböző lap írt róla (a „csak a fontosak” módhoz)
+      st.ev = (st.ev || []).filter((e) => Date.now() - e.t < 12 * 3600e3);
+      for (const it of fresh) {
+        const tk = tokens(it.title); let e = st.ev.find((x) => similar(x.tk, tk));
+        if (!e) { e = { tk, t: Date.now(), old: first, lead: { title: it.title, link: it.link, source: it.source, sec: it.sec }, srcs: [], sent: {} }; st.ev.push(e); }
+        if (!e.srcs.includes(it.source)) e.srcs.push(it.source);
+      }
+      if (st.ev.length > 600) st.ev = st.ev.slice(-600);
+      st.dig = st.dig || {}; st.cap = st.cap || {};
 
       if (first) { console.log('Első futás: ' + fresh.length + ' hír megjegyezve (értesítés nélkül).'); }
       else for (const c of cfgs) {
@@ -161,6 +170,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
           const items = cl.items.filter((it) => (it.sec === 'own' ? (owners.get(it.source) || new Set()).has(B.deviceId(c)) : s.sections[it.sec] !== false && s.sources[it.source] !== false));
           if (!items.length) continue;
           const kw = items.map((it) => B.keywordHit(s, it.title + ' ' + (it.desc || ''))).find(Boolean);
+          if (!kw && items.some((it) => B.muteHit(s, it.title + ' ' + (it.desc || '')))) continue;   // tiltólista
           if (!kw && (!s.newsNotif || quiet)) continue;
           const lead = items[0], others = [...new Set(items.slice(1).map((x) => x.source).filter((x) => x !== lead.source))];
           out.push({
@@ -169,8 +179,37 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
             url: lead.link || APP, tag: 'h-' + Buffer.from(key(lead)).toString('base64').slice(-40),
           });
         }
-        const send = out.slice(-MAX_PER_ROUND);
-        if (out.length > send.length) send.unshift({ title: '📰 Napi Hírek', body: '+' + (out.length - send.length) + ' további új hír – nyisd meg az alkalmazást.', url: APP, tag: 'h-tobb' });
+        // értesítési mód: minden / csak a fontosak / óránkénti összesítő + napi korlát (a kulcsszavas mindig jön)
+        const id = B.deviceId(c), today = bpNow().date;
+        const isKw = (o) => o.title.startsWith('🔔');
+        let final = out;
+        if (s.notifMode === 'important') {
+          final = out.filter(isKw);
+          for (const e of st.ev) {
+            if (e.old || e.sent[id] || e.srcs.length < s.minSrc) continue;
+            if (B.muteHit(s, e.lead.title)) { e.sent[id] = 1; continue; }
+            if (s.sections[e.lead.sec] === false || (!s.newsNotif || quiet)) continue;
+            e.sent[id] = 1;
+            final.push({ title: '🔥 ' + e.srcs.length + ' lap írja · ' + (ICON[e.lead.sec] || '📰'), body: e.lead.title + '\n(' + e.srcs.join(', ') + ')', url: e.lead.link || APP, tag: 'ev-' + Buffer.from(e.lead.link || e.lead.title).toString('base64').slice(-40) });
+          }
+        } else if (s.notifMode === 'digest') {
+          final = out.filter(isKw);
+          const d = st.dig[id] = st.dig[id] || { h: bpNow().h, items: [] };
+          out.filter((o) => !isKw(o)).forEach((o) => d.items.push({ t: o.body.split('\n')[0], s: o.title.replace(/^\S+\s/, '').replace(/\s\+\d+$/, '') }));
+          if (bpNow().h !== d.h) {
+            if (d.items.length) final.push({ title: '📰 ' + d.items.length + ' új hír az elmúlt órában', body: d.items.slice(-4).reverse().map((x) => '• ' + x.t).join('\n'), url: APP + '#friss', tag: 'digest' });
+            d.h = bpNow().h; d.items = [];
+          }
+          if (d.items.length > 200) d.items = d.items.slice(-200);
+        }
+        if (s.dailyCap > 0) {
+          const cp = st.cap[id] = st.cap[id] && st.cap[id].date === today ? st.cap[id] : { date: today, n: 0, warned: false };
+          const keep = [];
+          for (const o of final) { if (isKw(o)) { keep.push(o); continue; } if (cp.n < s.dailyCap) { cp.n++; keep.push(o); } else if (!cp.warned) { cp.warned = true; keep.push({ title: '🔕 Elérted a napi ' + s.dailyCap + ' értesítést', body: 'Ma már csak a kulcsszavas hírekről szólok. A többit az appban látod.', url: APP, tag: 'cap' }); } }
+          final = keep;
+        }
+        const send = final.slice(-MAX_PER_ROUND);
+        if (final.length > send.length) send.unshift({ title: '📰 Napi Hírek', body: '+' + (final.length - send.length) + ' további új hír – nyisd meg az alkalmazást.', url: APP, tag: 'h-tobb' });
         if (send.length) console.log(new Date().toISOString().slice(11, 19) + ' ' + B.deviceId(c) + ': ' + (await sendPushDevice(c, send)) + ' / ' + send.length + ' hír-értesítés elküldve');
       }
       lastRound = { t: Date.now(), items: all.length, topical: topical.length, fresh: fresh.length, clusters: clusters.length, first };

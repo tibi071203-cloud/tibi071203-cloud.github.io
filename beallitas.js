@@ -23,6 +23,10 @@ const DEFAULTS = {
   sport: { notif: true, teams: [], leagues: ['hun.1', 'uefa.champions'], f1: true },   // sport
   wx: null,                              // { name, lat, lon } – időjárás-riasztáshoz
   wxNotif: true,
+  mute: [],                              // tiltólista: ezekről a szavakról nem kérek értesítést
+  notifMode: 'all',                      // 'all' = minden új hír, 'important' = ha legalább minSrc lap írt róla, 'digest' = óránként egy összesítő
+  minSrc: 2,
+  dailyCap: 0,                           // napi legfeljebb ennyi hír-értesítés (0 = nincs korlát); a kulcsszavas hírek mindig jönnek
   names: [],                             // ismerősök neve – névnap-emlékeztetőhöz
   nameNotif: true,
   lotto: { otos: true, hatos: false, ej: false, my: { otos: [], hatos: [], ej: [] } },
@@ -58,6 +62,10 @@ function merge(s) {
   o.wxNotif = o.wxNotif !== false;
   o.names = (Array.isArray(o.names) ? o.names : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 60);
   o.nameNotif = o.nameNotif !== false;
+  o.mute = (Array.isArray(o.mute) ? o.mute : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 50);
+  o.notifMode = ['all', 'important', 'digest'].includes(o.notifMode) ? o.notifMode : 'all';
+  o.minSrc = [2, 3, 4].includes(+o.minSrc) ? +o.minSrc : 2;
+  o.dailyCap = Math.max(0, Math.min(500, Math.round(+o.dailyCap || 0)));
   { const L = o.lotto || {}, my = L.my || {}, nums = (a, mx) => (Array.isArray(a) ? a : []).map(Number).filter((x) => Number.isInteger(x) && x >= 1 && x <= mx).slice(0, 7);
     o.lotto = { otos: L.otos !== false, hatos: !!L.hatos, ej: !!L.ej, my: { otos: nums(my.otos, 90), hatos: nums(my.hatos, 45), ej: nums(my.ej, 50) } }; }
   o.pf = (Array.isArray(o.pf) ? o.pf : []).filter((h) => h && h.name && +h.qty > 0).slice(0, 50).map((h) => ({ name: String(h.name), qty: +h.qty, buy: +h.buy || 0 }));
@@ -95,4 +103,5 @@ function keywordHit(s, text) {
   return (s.keywords || []).find((k) => { const kk = fold(k); return kk && new RegExp('(^|[^a-z0-9])' + kk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(t); }) || null;
 }
 
-module.exports = { DEFAULTS, deviceId, decrypt, encrypt, merge, loadAll, inQuiet, keywordHit, fold };
+function muteHit(s, text) { return keywordHit({ keywords: (s && s.mute) || [] }, text); }
+module.exports = { muteHit, DEFAULTS, deviceId, decrypt, encrypt, merge, loadAll, inQuiet, keywordHit, fold };
