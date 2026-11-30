@@ -1515,6 +1515,20 @@ document.addEventListener('click', async (e) => { if (e.target.closest('#instNow
 // Ha a telefon értesítési feliratkozása lejár vagy megváltozik, az app magától újra feliratkozik ugyanazzal a kulccsal,
 // és (GitHub-kulccsal) titkosítva feltölti az újat – a szerver onnantól azt használja, a PUSH_CONFIG-ot nem kell cserélni.
 // a GitHubra írás sorban, egymás után (két egyidejű írás 409-es ütközést okozna); ütközésnél egyszer újrapróbálja
+// a GitHub a frissen írt fájl régi azonosítóját (sha) még pár másodpercig visszaadhatja → 409; ilyenkor újrakérjük és újrapróbáljuk
+const _gh0 = gh;
+gh = async function (path, opt = {}) {
+  for (let i = 0; ; i++) {
+    try { return await _gh0(path, opt); }
+    catch (e) {
+      if (!(opt.method === 'PUT' && /GitHub 409/.test(e.message) && i < 4)) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      const body = JSON.parse(opt.body), cur = await _gh0(path.split('?')[0] + '?ref=' + encodeURIComponent(body.branch || 'main') + '&t=' + Date.now());
+      if (cur && cur.sha) body.sha = cur.sha; else delete body.sha;
+      opt = { ...opt, body: JSON.stringify(body) };
+    }
+  }
+};
 let ghQ = Promise.resolve();
 const ghSerial = (fn) => (ghQ = ghQ.then(fn, fn));
 const _sync0 = syncSettings;
