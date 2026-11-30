@@ -75,16 +75,19 @@ async function readCalendar() {
 }
 
 let pushCount = null;
-async function sendPushDevice(c, payloads, ttl) { const n = await sendPushDevice0(c, payloads, ttl); if (pushCount) { const d = bpNow().date; if (pushCount.date !== d) { pushCount.date = d; pushCount.n = 0; } pushCount.n += n; } return n; }
+let devStat = null;
+async function sendPushDevice(c, payloads, ttl) {
+  const e0 = STATUS.pushErr; const n = await sendPushDevice0(c, payloads, ttl);
+  if (devStat) { const id = B.deviceId(c), d = devStat[id] = devStat[id] || {}; d.tried = Date.now(); if (n) d.ok = Date.now(); if (STATUS.pushErr && STATUS.pushErr !== e0) d.err = { t: STATUS.pushErr.t, code: STATUS.pushErr.code, msg: STATUS.pushErr.msg }; if (n) delete d.err; d.sent = (d.sent || 0) + n; } if (pushCount) { const d = bpNow().date; if (pushCount.date !== d) { pushCount.date = d; pushCount.n = 0; } pushCount.n += n; } return n; }
 const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
 
 (async () => {
   const t0 = Date.now();
   let st = null; try { st = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) {}
   if (Array.isArray(st)) st = { seen: st };                      // régi formátum
-  let first = !st || !Array.isArray(st.seen);
+  let first = !st || !Array.isArray(st.seen); const firstRun0 = first; let lastRound = null;
   st = { seen: [], alerts: {}, recent: [], times: {}, ...(st || {}) };
-  st.times = st.times || {}; st.push = st.push || { date: '', n: 0 }; pushCount = st.push;
+  st.times = st.times || {}; st.push = st.push || { date: '', n: 0 }; pushCount = st.push; st.dev = st.dev || {}; devStat = st.dev;
   const seenSet = new Set(st.seen);
   const cfgs = pushConfigs();
   let settings = new Map(), latest = [], quotes = null, calendar = null, charts = null, macro = null, polls = null, round = 0;
@@ -160,6 +163,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         if (out.length > send.length) send.unshift({ title: '📰 Napi Hírek', body: '+' + (out.length - send.length) + ' további új hír – nyisd meg az alkalmazást.', url: APP, tag: 'h-tobb' });
         if (send.length) console.log(new Date().toISOString().slice(11, 19) + ' ' + B.deviceId(c) + ': ' + (await sendPushDevice(c, send)) + ' / ' + send.length + ' hír-értesítés elküldve');
       }
+      lastRound = { t: Date.now(), items: all.length, topical: topical.length, fresh: fresh.length, clusters: clusters.length, first };
       first = false;
 
       // 2) árfolyamok + figyelőlisták + riasztások
@@ -241,7 +245,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
       if (macro) files['makro.json'] = { updated: now, items: macro };
       if (polls) files['kozvelemeny.json'] = { updated: now, ...polls };
       if (STATUS.pushOk) st.pushOk = STATUS.pushOk;
-      files['allapot.json'] = { updated: now, pushErr: STATUS.pushErr, pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
+      files['allapot.json'] = { updated: now, stateOk: !firstRun0, devs: Object.fromEntries(cfgs.map((c) => [B.deviceId(c), st.dev[B.deviceId(c)] || {}])), lastRound: lastRound, pushErr: STATUS.pushErr || (Object.values(st.dev).map((d) => d.err).filter(Boolean).sort((a, b) => b.t - a.t)[0] || null), pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
         data: { hirek: latest.length, arfolyam: quotes ? quotes.length : 0, grafikon: charts ? Object.keys(charts).length : 0, naptar: calendar ? calendar.length : 0, mutatok: macro ? macro.length : 0, kutatasok: polls ? polls.polls.length : 0 } };
       publish(files);
       fs.writeFileSync(STATE_FILE, JSON.stringify(st));

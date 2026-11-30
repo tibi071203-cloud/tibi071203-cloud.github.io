@@ -1174,6 +1174,22 @@ EXTRA_AFTER.status = async () => {
   h += row('📰', 'Hírforrások', fOk + ' / ' + fe.length + ' működik', fOk === fe.length);
   h += row('📈', 'Árfolyamok', qOk + ' / ' + qu.length + ' működik', qOk === qu.length);
   const pe = d.pushErr, peBad = pe && (!d.pushOk || pe.t > d.pushOk);
+  // ez a telefon szerepel-e a PUSH_CONFIG-ban, és mennek-e neki az értesítések
+  try {
+    const sub = 'serviceWorker' in navigator && 'PushManager' in window ? await (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
+    let txt, good;
+    if (!sub) { txt = 'Ezen a telefonon nincsenek bekapcsolva az értesítések. ☰ Több → 🔔 Értesítések → Bekapcsolás, majd a kapott kódot tedd a PUSH_CONFIG titokba.'; good = false; }
+    else {
+      const id = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint))).slice(0, 16), me = d.devs && d.devs[id];
+      if (!d.devs) { txt = 'Ellenőrzés a következő frissítés után.'; good = true; }
+      else if (!me) { txt = 'Ez a telefon NINCS benne a GitHub PUSH_CONFIG titokban (vagy a feliratkozása megváltozott). ☰ Több → 🔔 Értesítések → másold ki a kódot, és cseréld le vele a PUSH_CONFIG tartalmát (több telefonnál: [ kód1 , kód2 ]).'; good = false; }
+      else if (me.err && (!me.ok || me.err.t > me.ok)) { txt = 'A szerver küld, de a telefon elutasítja (hiba ' + me.err.code + '). Kapcsold ki és be az értesítéseket, és az új kódot tedd a PUSH_CONFIG-ba.'; good = false; }
+      else if (me.ok) { txt = 'Rendben – utoljára ' + new Date(me.ok).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '-kor kapott értesítést.'; good = true; }
+      else { txt = 'Benne van a PUSH_CONFIG-ban, de még nem ment rá értesítés (új hírre vár).'; good = true; }
+    }
+    h += row('📱', 'Ez a telefon', txt, good);
+  } catch (err) {}
+  if (d.lastRound) h += row('🔎', 'Utolsó kör', d.lastRound.items + ' hír · ' + d.lastRound.topical + ' témába vágó · ' + d.lastRound.fresh + ' új' + (d.stateOk === false ? ' · (memória újraindult)' : ''), true);
   if (peBad) {
     const why = pe.code === 404 || pe.code === 410 ? 'A telefon értesítési feliratkozása lejárt vagy megszűnt. Kapcsold be újra az értesítéseket (☰ Több → 🔔 Értesítések), és az ott kapott új kódot tedd be a GitHubon a PUSH_CONFIG titokba.'
       : pe.code === 403 || pe.code === 401 ? 'A PUSH_CONFIG-ban lévő kulcs nem egyezik a telefonéval. Másold be újra a telefon által adott kódot a PUSH_CONFIG titokba.'
