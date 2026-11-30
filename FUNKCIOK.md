@@ -130,3 +130,8 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 - **🏠 Lakáspiac** (☰ Több → Pénz): országos lakásárindex és éves változás (BIS, negyedéves), régiós (Győr–Moson–Sopron), lakásár- és hitelhírek.
 - **📺 Ma a tévében** (☰ Több → Mindennapok, 16 órától a kezdőlapon is): ajánlott esti műsorok (sport, élő, show, a kedvenc csapatod), minden csatorna esti műsora, 📅 naptárba. Forrás: PORT.hu.
 - **Telex tartalék**: ha a Telex letiltja a lekérést, a cikkei a Google Hírekből jönnek.
+
+## 12. kör
+- **🌧️ Esőradar** (🌤️ Időjárás panel): az elmúlt 2 óra csapadéka animálva a városod körül (RainViewer + OpenStreetMap).
+- **🌬️ Levegőminőség és pollen** (🌤️ Időjárás panel + a kezdőlapon, ha rossz): európai levegőminőség-index, PM10/PM2,5, pollen (nyírfa, fűfélék, parlagfű, éger, üröm). Értesítés rossz levegőnél vagy erős pollennél (naponta legfeljebb egyszer, ☁️ szinkronnal).
+- **🏆 Tabellák** (⚽ Sport panel teteje): a követett bajnokságok állása, a kedvenc csapat kiemelve. Az NB I-ből az ingyenes forrás csak az első 5 helyet adja.

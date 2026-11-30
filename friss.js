@@ -311,7 +311,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
           try {
             const leagues = [...new Set(devs.flatMap((d) => d.s.sport.leagues).concat(['hun.1', 'uefa.champions']))];
             const sp = await E.readSport(leagues, devs.some((d) => d.s.sport.f1) || !devs.length);
-            sport = { leagues: { ...((sport && sport.leagues) || {}), ...sp.leagues }, f1: sp.f1 || (sport && sport.f1) || null };
+            sport = { leagues: { ...((sport && sport.leagues) || {}), ...sp.leagues }, f1: sp.f1 || (sport && sport.f1) || null, tables: (sport && sport.tables) || {} };
             for (const k of Object.keys(sport.leagues)) if (!leagues.includes(k)) delete sport.leagues[k];
             st.sport = st.sport || {}; const init = !st.seenX._sportInit; st.seenX._sportInit = 1;
             for (const [lk, L] of Object.entries(sp.leagues)) for (const e of L.events) {
@@ -406,6 +406,23 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
           if (!st.times.tvTry || nowMs - st.times.tvTry >= 25 * 60e3) {
             st.times.tvTry = nowMs;
             try { const x = await E6.readTV(); if (x) { tv = x; st.times.tv = nowMs; st.times.tvDay = today; } } catch (e) { logErr('TV: ' + e.message); }
+          }
+        }
+        // tabellák (3 óránként)
+        if (sport && (!st.times.tables || nowMs - st.times.tables >= 3 * 3600e3)) {
+          st.times.tables = nowMs;
+          try { const lg = Object.keys(sport.leagues || {}).filter((l) => !/fifa|nations/.test(l)); const t = await E6.readTables(lg); sport.tables = { ...(sport.tables || {}), ...t }; } catch (e) { logErr('Tabella: ' + e.message); }
+        }
+        // levegőminőség, pollen – reggel 7 után, készülékenként naponta egyszer típusonként
+        if (E.bpHM() >= 7 * 60 && (!st.times.air || nowMs - st.times.air >= 2 * 3600e3)) {
+          st.times.air = nowMs;
+          for (const c of cfgs) {
+            const s = settings.get(B.deviceId(c)); if (!s || !s.wx || !s.airNotif) continue;
+            try {
+              const al = await E6.airAlerts(s.wx); STATUS.feeds['Levegő, pollen (Open-Meteo)'] = { ok: true, n: al.length, t: nowMs };
+              st.sent = st.sent || {};
+              for (const a of al) { const k = 'air-' + B.deviceId(c) + '-' + a.k + '-' + today; if (st.sent[k]) continue; st.sent[k] = nowMs; await sendPushDevice(c, [{ title: a.ic + ' ' + a.t + ' – ' + s.wx.name, body: a.d, url: APP + '#idojaras', tag: 'air-' + a.k }], 6 * 3600); }
+            } catch (e) { STATUS.feeds['Levegő, pollen (Open-Meteo)'] = { ok: false, err: String(e.message).slice(0, 80), t: nowMs }; }
           }
         }
         if (!st.times.lakas || nowMs - st.times.lakas >= 3 * 3600e3) {

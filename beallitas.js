@@ -23,6 +23,7 @@ const DEFAULTS = {
   sport: { notif: true, teams: [], leagues: ['hun.1', 'uefa.champions'], f1: true },   // sport
   wx: null,                              // { name, lat, lon } – időjárás-riasztáshoz
   wxNotif: true,
+  airNotif: true,                        // levegőminőség- és pollenriasztás
   mute: [],                              // tiltólista: ezekről a szavakról nem kérek értesítést
   notifMode: 'all',                      // 'all' = minden új hír, 'important' = ha legalább minSrc lap írt róla, 'digest' = óránként egy összesítő
   minSrc: 2,
@@ -60,6 +61,7 @@ function merge(s) {
   o.sport = { notif: o.sport.notif !== false, f1: o.sport.f1 !== false, teams: (Array.isArray(o.sport.teams) ? o.sport.teams : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 10), leagues: (Array.isArray(o.sport.leagues) ? o.sport.leagues : DEFAULTS.sport.leagues).map(String).slice(0, 8) };
   o.wx = o.wx && isFinite(+o.wx.lat) && isFinite(+o.wx.lon) ? { name: String(o.wx.name || '').slice(0, 60), lat: +o.wx.lat, lon: +o.wx.lon } : null;
   o.wxNotif = o.wxNotif !== false;
+  o.airNotif = o.airNotif !== false;
   o.names = (Array.isArray(o.names) ? o.names : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 60);
   o.nameNotif = o.nameNotif !== false;
   o.mute = (Array.isArray(o.mute) ? o.mute : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 50);

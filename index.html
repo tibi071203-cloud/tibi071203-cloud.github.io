@@ -317,6 +317,19 @@ svg.parl{width:100%;max-width:420px;display:block;margin:4px auto;color:var(--tx
 .tvr .g small{display:block;color:var(--tx2);font-size:12px}.tvr.hot{background:rgba(245,197,66,.08)}.tvr.now{background:rgba(77,163,255,.12);border-radius:8px}
 .livetag{background:#ff3b30;color:#fff;font-size:10.5px;font-weight:800;border-radius:4px;padding:1px 5px;vertical-align:middle}
 .mini small{display:block}
+
+.airc{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.airc .aqi{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:850;font-size:18px;flex:none}
+.airc small{display:block;color:var(--tx2);font-size:12.5px}
+.radar{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1/1;background:#cfd8e3;margin:6px 0}
+.rgrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr)}.rgrid img{width:100%;height:100%;display:block}
+.rl{opacity:.75}.rpin{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff3b30;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.rbar{position:absolute;left:8px;bottom:8px;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:4px 10px 4px 4px;font-weight:700;font-size:13px}
+.rbar button{border:0;background:#fff;border-radius:50%;width:28px;height:28px;cursor:pointer}
+.rattr{position:absolute;right:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px}
+.tblseg{overflow-x:auto;flex-wrap:nowrap}.tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+.tbl th{color:var(--tx2);font-weight:700;font-size:12px;padding:4px}.tbl td{padding:6px 4px;border-top:1px solid var(--line);text-align:center}
+.tbl td.tm{text-align:left;display:flex;gap:6px;align-items:center}.tbl img{width:18px;height:18px;object-fit:contain}.tbl tr.me{background:rgba(245,197,66,.16)}
 </style>
 </head>
 <body>
@@ -2319,6 +2332,71 @@ HOME_BLOCKS.splice(HOME_BLOCKS.findIndex((b) => b[0] === 'mini') + 1, 0, ['tv', 
 TILES.push(['tv', '📺', 'Ma a tévében'], ['valasztas', '🗳️', 'Választási becslés'], ['lakas', '🏠', 'Lakáspiac']);
 GROUPS5[2][1].push('tv'); GROUPS5[0][1].splice(3, 0, 'valasztas'); GROUPS5[1][1].push('lakas');
 Object.assign(TAGS5, { tv: 'tévé tv műsor ma este port', valasztas: 'választás mandátum parlament párt becslés kutatás', lakas: 'lakás ingatlan albérlet lakáshitel csok ár' });
+
+
+// =====================================================================
+// 12. KÖR: 🌧️ esőradar, 🌬️ levegőminőség + pollen, 🏆 tabellák
+// =====================================================================
+if (S.airNotif === undefined) S.airNotif = true;
+// ---------- 🌬️ levegő + pollen ----------
+let AIR = null, airT = 0;
+const AQI_TXT = (v) => (v < 20 ? ['jó', '#2bb673'] : v < 40 ? ['megfelelő', '#7cc242'] : v < 60 ? ['közepes', '#f5c542'] : v < 80 ? ['rossz', '#f08a24'] : v < 100 ? ['nagyon rossz', '#e5484d'] : ['rendkívül rossz', '#8e2bb6']);
+const POL = [['birch_pollen', 'Nyírfa', 100], ['grass_pollen', 'Fűfélék', 50], ['ragweed_pollen', 'Parlagfű', 30], ['alder_pollen', 'Éger', 100], ['mugwort_pollen', 'Üröm', 50]];
+async function loadAir(force) {
+  if (!WX || (!force && Date.now() - airT < 30 * 60e3)) return;
+  try { const r = await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + WX.lat + '&longitude=' + WX.lon + '&current=european_aqi,pm10,pm2_5,' + POL.map((p) => p[0]).join(',') + '&timezone=Europe%2FBudapest'); if (r.ok) { AIR = (await r.json()).current; airT = Date.now(); } } catch (e) {}
+}
+loadAir().then(() => { if (AIR && view === 'news' && tab === 'all' && doc) render(); }); setInterval(() => { if (!document.hidden) loadAir(); }, 10 * 60e3);
+document.addEventListener('click', (e) => { if (e.target.closest('[data-wx]')) setTimeout(() => loadAir(true).then(() => { if (view === 'news' && doc) render(); }), 300); });
+function airHTML() {
+  if (!AIR || AIR.european_aqi == null) return '';
+  const [t, c] = AQI_TXT(AIR.european_aqi), pol = POL.map(([k, n, lim]) => [n, AIR[k], lim]).filter(([, v, lim]) => v != null && v >= lim * 0.1);
+  return '<div class="airc"><div class="aqi" style="background:' + c + '">' + Math.round(AIR.european_aqi) + '</div><div class="g"><b>Levegőminőség: ' + t + '</b><small>PM10: ' + Math.round(AIR.pm10) + ' · PM2,5: ' + Math.round(AIR.pm2_5) + ' µg/m³</small>' +
+    (pol.length ? '<small>🤧 ' + pol.map(([n, v, lim]) => n + ': ' + (v >= lim ? 'erős' : v >= lim * 0.3 ? 'közepes' : 'gyenge')).join(' · ') + '</small>' : '<small>🌿 Most nincs jelentős pollen.</small>') + '</div></div>';
+}
+PARTS6.air = () => { if (!AIR || AIR.european_aqi == null) return ''; const bad = AIR.european_aqi >= 60, pol = POL.filter(([k, , lim]) => (AIR[k] || 0) >= lim); if (!bad && !pol.length) return ''; return '<div class="mini" data-open="wx"><span>' + (bad ? '😷' : '🤧') + '</span><div><b>' + (bad ? 'Rossz a levegő (' + Math.round(AIR.european_aqi) + ')' : 'Erős pollen: ' + pol.map((p) => p[1].toLowerCase()).join(', ')) + '</b><small>' + esc(WX ? WX.name : '') + ' – koppints a részletekért</small></div></div>'; };
+HOME_BLOCKS.splice(1, 0, ['air', '😷 Levegőminőség / pollen (ha rossz)']);
+
+// ---------- 🌧️ esőradar (RainViewer + OpenStreetMap) ----------
+let RAD = null, radI = 0, radTimer = null;
+const tileXY = (lat, lon, z) => { const n = 2 ** z, x = (lon + 180) / 360 * n, r = lat * Math.PI / 180, y = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; return [x, y]; };
+async function radarHTML() {
+  if (!WX) return '';
+  try { const r = await fetch('https://api.rainviewer.com/public/weather-maps.json'); if (!r.ok) throw 0; RAD = await r.json(); } catch (e) { return '<p style="color:var(--tx2);font-size:13px">A radarkép most nem érhető el.</p>'; }
+  const z = 7, [fx, fy] = tileXY(WX.lat, WX.lon, z), cx = Math.floor(fx), cy = Math.floor(fy);
+  const tiles = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) tiles.push([cx + dx, cy + dy]);
+  const px = ((fx - cx + 1) / 3) * 100, py = ((fy - cy + 1) / 3) * 100;
+  return '<div class="radar" id="radar"><div class="rgrid">' + tiles.map(([x, y]) => '<img src="https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png" alt="" loading="lazy">').join('') + '</div><div class="rgrid rl" id="radLayer"></div><i class="rpin" style="left:' + px + '%;top:' + py + '%"></i><div class="rbar"><button id="radPlay">⏸</button><span id="radTime"></span></div><small class="rattr">© OpenStreetMap · RainViewer</small></div>';
+}
+function radFrame(i) {
+  if (!RAD || !$('#radLayer')) return; const fr = (RAD.radar && RAD.radar.past) || []; if (!fr.length) return;
+  radI = (i + fr.length) % fr.length; const f = fr[radI], z = 7, [fx, fy] = tileXY(WX.lat, WX.lon, z), cx = Math.floor(fx), cy = Math.floor(fy);
+  let h = ''; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) h += '<img src="' + RAD.host + f.path + '/256/' + z + '/' + (cx + dx) + '/' + (cy + dy) + '/2/1_1.png" alt="">';
+  $('#radLayer').innerHTML = h; $('#radTime').textContent = new Date(f.time * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' }) + (radI === fr.length - 1 ? ' (legutóbbi)' : '');
+}
+function radPlay(on) { clearInterval(radTimer); radTimer = null; if (on) radTimer = setInterval(() => { if (!$('#radLayer')) return radPlay(false); radFrame(radI + 1); }, 700); const b = $('#radPlay'); if (b) b.textContent = on ? '⏸' : '▶️'; }
+document.addEventListener('click', (e) => { if (e.target.closest('#radPlay')) radPlay(!radTimer); });
+const _wxPanel12 = EXTRA_PANELS.wx;
+EXTRA_PANELS.wx = () => _wxPanel12() + '<div id="wxExtra"></div>' + '<h4 class="st">Levegő, pollen</h4>' + sw4('airNotif', '😷 Riasztás rossz levegőnél és erős pollennél', S.airNotif, 'Reggel 7 után, naponta legfeljebb egyszer. Kell hozzá a ☁️ Szinkronizálás.');
+const _wxAfter12 = EXTRA_AFTER.wx;
+EXTRA_AFTER.wx = async () => { if (_wxAfter12) await _wxAfter12(); const box = $('#wxExtra'); if (!box || !WX) return; await loadAir(); box.innerHTML = airHTML() + '<h4 class="st">🌧️ Esőradar – elmúlt 2 óra</h4>' + (await radarHTML()); const fr = RAD && RAD.radar && RAD.radar.past; if (fr && fr.length) { radFrame(0); radPlay(true); } };
+// az időjárás-kártyáról is nyíljon (a kezdőlapon)
+document.addEventListener('click', () => { if (!$('#sPanel').classList.contains('open')) radPlay(false); });
+
+// ---------- 🏆 tabellák ----------
+let tblLg = null;
+function tableHTML(d) {
+  const T = (d && d.tables) || {}, lgs = Object.keys(T).filter((k) => S.sport.leagues.includes(k));
+  if (!lgs.length) return '';
+  if (!tblLg || !lgs.includes(tblLg)) tblLg = lgs[0];
+  const t = T[tblLg], me = (row) => S.sport.teams.flatMap((x) => [x, ...(TEAM_AL4[fold(x).trim()] || [])]).some((x) => kwMatch(row.team + ' ' + (row.full || ''), x));
+  return '<h4 class="st">🏆 Tabella</h4><div class="seg tblseg">' + lgs.map((k) => '<button data-tbl="' + k + '" class="' + (k === tblLg ? 'on' : '') + '">' + esc(LEAGUES4[k] || k) + '</button>').join('') + '</div>' +
+    '<table class="tbl"><tr><th>#</th><th style="text-align:left">Csapat</th><th>M</th><th>GK</th><th>P</th></tr>' + t.rows.map((r) => '<tr class="' + (me(r) ? 'me' : '') + '"><td>' + r.r + '</td><td class="tm">' + (r.logo ? '<img src="' + esc(r.logo) + '" alt="" loading="lazy">' : '') + esc(r.team) + '</td><td>' + r.p + '</td><td>' + (r.gd > 0 ? '+' : '') + r.gd + '</td><td><b>' + r.pts + '</b></td></tr>').join('') + '</table>' +
+    (t.partial ? '<p class="note" style="text-align:left">Az NB I-ből az ingyenes forrás csak az első ' + t.rows.length + ' helyet adja.</p>' : '');
+}
+const _sportAfter12 = EXTRA_AFTER.sport;
+EXTRA_AFTER.sport = async () => { await _sportAfter12(); const box = $('#spBox'); if (box && sportData) box.insertAdjacentHTML('afterbegin', '<div id="tblBox">' + tableHTML(sportData) + '</div>'); };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-tbl]'); if (!b) return; tblLg = b.dataset.tbl; const x = $('#tblBox'); if (x) x.innerHTML = tableHTML(sportData); });
 
 </script>
 </body>
