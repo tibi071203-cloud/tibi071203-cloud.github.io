@@ -248,16 +248,44 @@ function vapidSubject() {
   return /^https:\/\//.test(u) ? u.replace(/\/+$/, '') : 'mailto:hirapp@example.com';
 }
 // Értesítés küldése minden beállított készülékre (PUSH_CONFIG)
-function pushConfigs() {
+// ---- postaláda (Cloudflare Worker): ide jelentkeznek be automatikusan a telefonok ----
+// PUSH_CONFIG lehet: {"postalada":"https://….workers.dev","kulcs":"…"} – vagy ez is benne lehet a régi listában
+let MB = null, MBDEV = [], MBPUB = null;
+function rawConfigs() {
   try { const raw = (process.env.PUSH_CONFIG || '').trim(); if (!raw) return []; const j = JSON.parse(raw); return Array.isArray(j) ? j : [j]; }
   catch (e) { console.warn('PUSH_CONFIG nem érvényes JSON:', e.message); return []; }
+}
+function mailboxConf() {
+  if (process.env.POSTALADA_URL && process.env.POSTALADA_KEY) return { url: process.env.POSTALADA_URL.replace(/\/+$/, ''), key: process.env.POSTALADA_KEY };
+  const m = rawConfigs().find((c) => c && c.postalada && c.kulcs); return m ? { url: String(m.postalada).trim().replace(/\/+$/, ''), key: String(m.kulcs).trim() } : null;
+}
+async function loadMailbox() {
+  MB = mailboxConf(); if (!MB) return false;
+  try {
+    const r = await get(MB.url + '/all', { headers: { authorization: 'Bearer ' + MB.key } });
+    if (!r.ok) throw new Error('HTTP ' + r.status + (r.status === 403 ? ' (rossz kulcs)' : ''));
+    const j = await r.json(); MBPUB = j.vapid.pub;
+    MBDEV = j.devices.map((d) => ({ vapidPublic: j.vapid.pub, vapidPrivate: j.vapid.priv, sub: d.sub, _mb: d.settings || null, _mbId: d.id }));
+    STATUS.mailbox = { ok: true, n: MBDEV.length, t: Date.now() };
+    return true;
+  } catch (e) { console.warn('Postaláda hiba:', e.message); STATUS.mailbox = { ok: false, err: e.message, t: Date.now() }; return false; }
+}
+const mailboxInfo = () => (MB && MBPUB ? { url: MB.url, pub: MBPUB } : null);
+function pushConfigs() {
+  const own = rawConfigs().filter((c) => c && c.sub && c.vapidPublic), eps = new Set(MBDEV.map((d) => d.sub.endpoint));
+  return MBDEV.concat(own.filter((c) => !eps.has(c.sub.endpoint)));
+}
+function mailboxGone(c) {
+  if (!MB || !c._mbId) return;
+  get(MB.url + '/gone', { method: 'POST', headers: { authorization: 'Bearer ' + MB.key, 'content-type': 'application/json' }, body: JSON.stringify({ ids: [c._mbId] }) }).catch(() => {});
+  MBDEV = MBDEV.filter((d) => d !== c);
 }
 async function sendPushDevice(c, payloads, ttl = 3600) {
   let webpush; try { webpush = require('web-push'); } catch (e) { console.warn('A web-push csomag hiányzik (npm install).'); return 0; }
   let n = 0;
   for (const pl of payloads) {
     try { webpush.setVapidDetails(vapidSubject(), c.vapidPublic, c.vapidPrivate); await webpush.sendNotification(c.sub, JSON.stringify(pl), { TTL: ttl, urgency: 'high' }); n++; }
-    catch (e) { console.warn('Értesítés hiba:', e.statusCode || '', e.body || e.message); STATUS.pushErr = { t: Date.now(), code: e.statusCode || 0, msg: String(e.body || e.message || '').slice(0, 120), host: (() => { try { return new URL(c.sub.endpoint).hostname; } catch (x) { return ''; } })() }; }
+    catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { mailboxGone(c); if (c._mbId) return n; } console.warn('Értesítés hiba:', e.statusCode || '', e.body || e.message); STATUS.pushErr = { t: Date.now(), code: e.statusCode || 0, msg: String(e.body || e.message || '').slice(0, 120), host: (() => { try { return new URL(c.sub.endpoint).hostname; } catch (x) { return ''; } })() }; }
   }
   if (n) STATUS.pushOk = Date.now();
   return n;
@@ -274,9 +302,7 @@ async function sendPush(payloads, ttl = 3600) {
 }
 
 async function notify(doc) {
-  let cfgs = [];
-  try { const raw = (process.env.PUSH_CONFIG || '').trim(); if (raw) { const j = JSON.parse(raw); cfgs = Array.isArray(j) ? j : [j]; } }
-  catch (e) { console.warn('PUSH_CONFIG nem érvényes JSON:', e.message); return; }
+  await loadMailbox(); const cfgs = pushConfigs();
   if (!cfgs.length) { console.log('Nincs beállítva értesítés (PUSH_CONFIG).'); return; }
   let webpush; try { webpush = require('web-push'); } catch (e) { console.warn('A web-push csomag hiányzik (npm install).'); return; }
   const payload = JSON.stringify({ title: (doc.kind === 'het' ? '📅 Heti összefoglaló' : doc.kind === 'reggel' ? '☀️ Reggeli hírek' : '🌙 Esti hírek'), body: doc.headline || 'Megérkezett a friss összefoglaló.', url: process.env.APP_URL || './', tag: doc.id });
@@ -288,12 +314,12 @@ async function notify(doc) {
       webpush.setVapidDetails(vapidSubject(), c.vapidPublic, c.vapidPrivate);
       await webpush.sendNotification(c.sub, payload, { TTL: 6 * 3600 });
       console.log('Értesítés elküldve.');
-    } catch (e) { console.warn('Értesítés hiba:', e.statusCode || '', e.body || e.message); }
+    } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) mailboxGone(c); console.warn('Értesítés hiba:', e.statusCode || '', e.body || e.message); }
   }
 }
 
 const bpHour = () => +new Date().toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).slice(0, 2);
-module.exports = { claudeJSON, AI_KEY, STATUS, FEEDS, SECTIONS, QUOTES, readFeeds, readQuotes, sendPush, sendPushDevice, pushConfigs, get };
+module.exports = { loadMailbox, mailboxInfo, mailboxConf, claudeJSON, AI_KEY, STATUS, FEEDS, SECTIONS, QUOTES, readFeeds, readQuotes, sendPush, sendPushDevice, pushConfigs, get };
 if (require.main === module) (async () => {
   let mode = (process.argv[2] || 'auto').toLowerCase();
   if (mode === 'auto') {

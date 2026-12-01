@@ -149,6 +149,7 @@ const pubId = (c) => crypto.createHash('sha256').update(String(c.vapidPublic || 
 async function refreshSubs(cfgs) {
   const repo = process.env.GITHUB_REPOSITORY; let n = 0;
   await Promise.all(cfgs.map(async (c) => {
+    if (c._mb !== undefined) return;
     try {
       let txt = null;
       if (process.env.BEALLITAS_DIR) { try { txt = require('node:fs').readFileSync(require('node:path').join(process.env.BEALLITAS_DIR, 'sub-' + pubId(c) + '.enc'), 'utf8'); } catch (e) {} }

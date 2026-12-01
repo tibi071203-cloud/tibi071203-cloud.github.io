@@ -739,7 +739,7 @@ function openPanel(k) {
   const t = TILES.find((x) => x[0] === k) || [k, '📈', 'Grafikon']; $('#panelTitle').textContent = t[1] + ' ' + t[2];
   $('#sPanel').classList.add('open'); $('#sPanel').dataset.k = k; renderPanel();
 }
-const syncLine = () => '<p class="syncst">' + esc(syncState || (ghToken() ? '' : 'A beállítások az értesítésekre csak a GitHub-kulcs megadása után hatnak (Több → Szinkronizálás).')) + '</p>';
+const syncLine = () => '<p class="syncst">' + esc(syncState || (ghToken() || MBX ? '' : 'A beállítások az értesítésekre csak a GitHub-kulcs megadása után hatnak (Több → Szinkronizálás).')) + '</p>';
 const sw = (id, label, on, sub) => '<label class="sw"><span>' + label + (sub ? '<small style="display:block;color:var(--tx2);font-size:12px">' + sub + '</small>' : '') + '</span><input type="checkbox" data-s="' + id + '"' + (on ? ' checked' : '') + '></label>';
 const hours = (sel) => [...Array(24)].map((_, h) => '<option value="' + h + '"' + (h === +sel ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>').join('');
 function renderPanel() {
@@ -2484,6 +2484,66 @@ if (location.hash === '#nevnap') setTimeout(() => openPanel('names'), 500);
 
 
 // =====================================================================
+// 16. KÖR: 📮 postaláda – bárki telepíti, automatikusan kap értesítést, a beállításai maguktól mentődnek
+// =====================================================================
+let MBX = (() => { try { return JSON.parse(localStorage.getItem('hirapp-mb') || 'null'); } catch (e) { return null; } })();
+async function loadMB() {
+  try { const j = await getRaw('postalada.json', 30 * 60e3); if (j && j.url && j.pub) { const ch = !MBX || MBX.pub !== j.pub || MBX.url !== j.url; MBX = { url: j.url, pub: j.pub }; localStorage.setItem('hirapp-mb', JSON.stringify(MBX)); if (ch) mbEnsure().catch(() => {}); } } catch (e) {}
+  return MBX;
+}
+async function mbPost(path, body) {
+  const r = await fetch(MBX.url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
+}
+const mbKeyOk = (sub) => { try { return !!sub && !!sub.options && !!sub.options.applicationServerKey && b64u(sub.options.applicationServerKey) === MBX.pub; } catch (e) { return false; } };
+let mbBusy = null;
+function mbEnsure(force) {
+  if (!MBX || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return Promise.resolve(false);
+  return (mbBusy = (mbBusy || Promise.resolve()).then(async () => {
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (sub && !mbKeyOk(sub)) { await sub.unsubscribe(); sub = null; }   // régi, saját kulcsos feliratkozás → átállás a közösre
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(MBX.pub) });
+    const sig = sub.endpoint + '|' + JSON.stringify(S), last = +localStorage.getItem('hirapp-mb-t') || 0;
+    if (!force && localStorage.getItem('hirapp-mb-sig') === sig && Date.now() - last < 3 * 864e5) return true;
+    const j = await mbPost('/sub', { sub: sub.toJSON(), settings: S });
+    localStorage.setItem('hirapp-mb-id', j.id); localStorage.setItem('hirapp-mb-sig', sig); localStorage.setItem('hirapp-mb-t', Date.now());
+    return true;
+  }).catch((e) => { console.warn('postaláda', e); throw e; }));
+}
+// értesítések bekapcsolása / panel
+const _renderPush16 = renderPush, _enablePush16 = enablePush;
+renderPush = async function (cfgText) {
+  const box = $('#pushBox');
+  if (!MBX || !box || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return _renderPush16(cfgText);
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (!sub || !mbKeyOk(sub) || Notification.permission !== 'granted') { box.innerHTML = '<button class="btn" id="pushOn">🔔 Értesítések bekapcsolása</button>'; $('#pushOn').onclick = enablePush; return; }
+  box.innerHTML = '<p style="font-size:14px;margin:0 0 6px"><b style="color:var(--up)">✓ Bekapcsolva ezen a készüléken.</b> A beállításaid automatikusan mentődnek, nincs más teendő.</p><button class="btn sec2" id="testPush">Próbaértesítés ezen a telefonon</button><button class="btn sec2" id="pushOff">Értesítések kikapcsolása</button>';
+  $('#testPush').onclick = async () => { (await navigator.serviceWorker.ready).showNotification('Napi Hírek', { body: 'Így fognak kinézni az értesítések. 👋', icon: 'icon-192.png', badge: 'icon-192.png' }); };
+  $('#pushOff').onclick = async () => { const s = await reg.pushManager.getSubscription(); if (s) { mbPost('/unsub', { endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); } localStorage.removeItem('hirapp-mb-sig'); toast('Kikapcsolva'); renderPush(); };
+};
+enablePush = async function () {
+  if (!MBX) return _enablePush16();
+  try {
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('Az értesítések nincsenek engedélyezve'); return; }
+    await mbEnsure(true); toast('🔔 Értesítések bekapcsolva'); renderPush();
+  } catch (e) { toast('Hiba: ' + e.message); }
+};
+// beállítások mentése: a postaládába (nem kell GitHub-kulcs)
+const _sync16 = syncSettings;
+syncSettings = async function () {
+  if (!MBX || !('Notification' in window) || Notification.permission !== 'granted') return _sync16();
+  try { await mbEnsure(); setSync('✓ Mentve – az értesítések ezt követik'); } catch (e) { setSync('Mentési hiba: ' + e.message + ' – később újra próbálom'); clearTimeout(syncTimer); syncTimer = setTimeout(syncSettings, 60e3); }
+};
+const _checkSub16 = checkSub;
+checkSub = async function (force) { if (MBX) { try { await mbEnsure(force); } catch (e) {} return; } return _checkSub16(force); };
+const _syncPanel16 = EXTRA_PANELS.sync;
+if (_syncPanel16) EXTRA_PANELS.sync = () => (MBX ? '<p style="font-size:14px;margin:0 0 10px"><b style="color:var(--up)">✓ Automatikus mentés bekapcsolva.</b> A beállításaid maguktól eljutnak a szerverhez, ha az értesítések be vannak kapcsolva – GitHub-kulcs nem kell.</p>' : '') + _syncPanel16();
+// postaládás módban a „Kell hozzá a ☁️ Szinkronizálás” helyett: elég, ha be vannak kapcsolva az értesítések
+const mbFix = (root) => { if (!MBX || !root) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.nodeValue.includes('☁️ Szinkroniz')) n.nodeValue = n.nodeValue.replace('Kell hozzá a ☁️ Szinkronizálás.', 'Kell hozzá, hogy be legyenek kapcsolva az értesítések.'); };
+new MutationObserver((ms) => { if (MBX) ms.forEach((m) => m.addedNodes.forEach((x) => mbFix(x.nodeType === 1 ? x : x.parentElement))); }).observe(document.body, { childList: true, subtree: true });
+loadMB();
+
+// =====================================================================
 // 15. KÖR: 🏙️ városválasztó, 🎭 helyi programok, 📣 helyi bejelentések, 🌍 nyelv (angol / német)
 // =====================================================================
 // ---------- 🏙️ városválasztó ----------
@@ -2527,15 +2587,20 @@ HOME_BLOCKS.splice(HOME_BLOCKS.findIndex((b) => b[0] === 'helyi') + 1, 0, ['prog
 // ---------- 📣 helyi bejelentések ----------
 const REP_T = [['🚗', 'Dugó'], ['💥', 'Baleset'], ['🚧', 'Útlezárás'], ['⚡', 'Áramszünet'], ['💧', 'Vízszünet'], ['🧊', 'Csúszós út'], ['🌫️', 'Sűrű köd'], ['📣', 'Egyéb']];
 let REPS = [], repType = null;
-async function loadReps() { const ri = repoInfo(); if (!ri) return; try { const r = await fetch('https://raw.githubusercontent.com/' + ri.owner + '/' + ri.repo + '/bejelentesek/bejelentesek.json?t=' + Date.now()); if (r.ok) REPS = ((await r.json()).items || []).filter((x) => Date.now() - x.t < 6 * 3600e3); } catch (e) {} }
+async function loadReps() {
+  const out = [], ri = repoInfo();
+  if (MBX) { try { const r = await fetch(MBX.url + '/reports?t=' + Date.now()); if (r.ok) out.push(...((await r.json()).items || [])); } catch (e) {} }
+  if (ri) { try { const r = await fetch('https://raw.githubusercontent.com/' + ri.owner + '/' + ri.repo + '/bejelentesek/bejelentesek.json?t=' + Date.now()); if (r.ok) out.push(...((await r.json()).items || [])); } catch (e) {} }
+  REPS = out.filter((x) => Date.now() - x.t < 6 * 3600e3);
+}
 loadReps(); setInterval(() => { if (!document.hidden) loadReps(); }, 3 * 60e3);
 const nearReps = () => REPS.filter((r) => myCities().some((c) => fold(c) === fold(r.place) || kwMatch(r.place, c))).sort((a, b) => b.t - a.t);
-async function myRepId() { try { const d = await Promise.race([deviceInfo(), new Promise((r) => setTimeout(() => r(null), 1500))]); if (d && d.id) return d.id; } catch (e) {} let x = localStorage.getItem('hirapp-repid'); if (!x) { x = Math.random().toString(36).slice(2, 12); localStorage.setItem('hirapp-repid', x); } return x; }
+async function myRepId() { if (localStorage.getItem('hirapp-mb-id')) return localStorage.getItem('hirapp-mb-id'); try { const d = await Promise.race([deviceInfo(), new Promise((r) => setTimeout(() => r(null), 1500))]); if (d && d.id) return d.id; } catch (e) {} let x = localStorage.getItem('hirapp-repid'); if (!x) { x = Math.random().toString(36).slice(2, 12); localStorage.setItem('hirapp-repid', x); } return x; }
 EXTRA_PANELS.bejelentes = () => {
   const l = nearReps();
   return '<h4 class="st" style="margin-top:0">Mi történt a környéken?</h4><div class="reptypes">' + REP_T.map(([ic, t]) => '<button class="rt' + (repType === t ? ' on' : '') + '" data-rt="' + t + '"><span>' + ic + '</span>' + t + '</button>').join('') + '</div>' +
     '<input class="inp" id="repPlace" value="' + esc(S.city ? S.city.name : (S.local.words[0] || '')) + '" placeholder="település"><input class="inp" id="repText" maxlength="120" placeholder="hol pontosan? (pl. M1 Óvár felé, Fő utca)"><button class="btn" id="repSend">📣 Bejelentés küldése</button>' +
-    (ghToken() ? '' : '<p style="color:var(--down);font-size:13px">A bejelentéshez kell a ☁️ Szinkronizálás (GitHub-kulcs).</p>') +
+    (MBX || ghToken() ? '' : '<p style="color:var(--down);font-size:13px">A bejelentéshez kell a ☁️ Szinkronizálás (GitHub-kulcs).</p>') +
     '<h4 class="st">Friss bejelentések (6 órán belül)</h4>' + (l.length ? l.map((r) => '<div class="li"><div style="font-size:22px">' + r.ic + '</div><div class="g"><b>' + esc(r.type) + '</b> – ' + esc(r.place) + (r.text ? '<small>' + esc(r.text) + '</small>' : '') + '<small>' + ago(new Date(r.t).toISOString()) + '</small></div></div>').join('') : '<p style="color:var(--tx2)">Nincs friss bejelentés a környékeden. 👍</p>') +
     '<h4 class="st">Értesítés</h4>' + sw4('reports', '📣 Szólj, ha a környékemen bejelentés érkezik', S.reports) + '<p class="note" style="text-align:left">Csak valós, közérdekű dolgot jelents. A bejelentések 6 óra után eltűnnek. Vészhelyzetben hívd a 112-t!</p>';
 };
@@ -2544,13 +2609,14 @@ document.addEventListener('click', async (e) => {
   if (!e.target.closest('#repSend')) return;
   if (!repType) return toast('Válaszd ki, mi történt');
   const place = $('#repPlace').value.trim(); if (!place) return toast('Add meg a települést');
-  if (!ghToken() || !repoInfo()) return toast('Ehhez kell a ☁️ Szinkronizálás');
+  if (!MBX && (!ghToken() || !repoInfo())) return toast('Ehhez kell a ☁️ Szinkronizálás');
   const last = +localStorage.getItem('hirapp-replast') || 0; if (Date.now() - last < 120e3) return toast('Két bejelentés között várj 2 percet');
   const btn = $('#repSend'); btn.disabled = true; btn.textContent = 'Küldés…';
   try {
-    const ri = repoInfo(), base = '/repos/' + ri.owner + '/' + ri.repo, path = base + '/contents/bejelentesek.json';
     const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), by: await myRepId(), t: Date.now(), place: place.slice(0, 50), type: repType, ic: REP_T.find((x) => x[1] === repType)[0], text: $('#repText').value.trim().slice(0, 120) };
-    await (async () => {
+    if (MBX) { const j = await mbPost('/report', rec); if (j.item) Object.assign(rec, j.item); }
+    else await (async () => {
+      const ri = repoInfo(), base = '/repos/' + ri.owner + '/' + ri.repo, path = base + '/contents/bejelentesek.json';
       if (!(await gh(base + '/branches/bejelentesek'))) { const main = await gh(base + '/git/ref/heads/main'); await gh(base + '/git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/bejelentesek', sha: main.object.sha }) }); }
       const ex = await gh(path + '?ref=bejelentesek&t=' + Date.now());
       let items = []; if (ex && ex.content) { try { items = JSON.parse(decodeURIComponent(escape(atob(ex.content.replace(/\n/g, ''))))).items || []; } catch (err) {} }

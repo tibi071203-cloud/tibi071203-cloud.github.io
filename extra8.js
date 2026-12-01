@@ -16,11 +16,12 @@ async function readEvents(cities) {
 
 // a felhasználók bejelentései: a „bejelentesek” ágon egyetlen JSON-fájl (az app írja GitHub-kulccsal)
 async function readReports() {
-  const repo = process.env.GITHUB_REPOSITORY;
-  let txt = null;
+  const repo = process.env.GITHUB_REPOSITORY, mb = require('./gen.js').mailboxConf();
+  let txt = null, out = [];
+  if (mb) { try { const r = await get(mb.url + '/reports'); if (r.ok) out = (await r.json()).items || []; } catch (e) {} }
   if (process.env.BEJELENTES_FILE) { try { txt = require('node:fs').readFileSync(process.env.BEJELENTES_FILE, 'utf8'); } catch (e) {} }
   else if (repo) { const r = await get('https://raw.githubusercontent.com/' + repo + '/bejelentesek/bejelentesek.json?t=' + Date.now()); if (r.ok) txt = await r.text(); }
-  if (!txt) return [];
-  try { const j = JSON.parse(txt); return (j.items || []).filter((x) => x && x.id && Date.now() - x.t < 6 * 3600e3); } catch (e) { return []; }
+  let gh = []; if (txt) { try { gh = JSON.parse(txt).items || []; } catch (e) {} }
+  return out.concat(gh).filter((x) => x && x.id && Date.now() - x.t < 6 * 3600e3);
 }
 module.exports = { readEvents, readReports };

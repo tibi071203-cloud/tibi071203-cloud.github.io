@@ -150,3 +150,9 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 - **📣 Bejelentés** (☰ Több → Mindennapok, + kezdőlap): dugó, baleset, útlezárás, áramszünet, vízszünet, csúszós út, köd. A környékeden élők értesítést kapnak róla, 6 óra után eltűnik. Küldeni csak ☁️ szinkronnal (GitHub-kulccsal) lehet.
 - **🌍 Nyelv** (☰ Több → 🔤 Megjelenés): magyar, angol, német felület. A menük, gombok, címek fordítódnak, a hírek és a hosszabb leírások magyarul maradnak.
 - **📱 Androidos widget** (csak a telepített Android-appban): euró, BUX, bitcoin és a 3 legfrissebb hír a kezdőképernyőn, félóránként frissül, a ⟳ jellel azonnal. Hozzáadás: a kezdőképernyőn hosszan nyomva → Widgetek → Napi Hírek.
+
+## 16. kör – 📮 Postaláda (automatikus értesítés bárkinek)
+- Aki megkapja az app linkjét vagy az APK-t, csak megnyomja az **🔔 Értesítések bekapcsolása** gombot, és onnantól kap értesítést a saját beállításai szerint (város, csapat, kulcsszavak…). Nem kell PUSH_CONFIG-ba másolni semmit, és GitHub-kulcs sem kell.
+- A beállítások maguktól mentődnek a postaládába (Cloudflare Worker), a 📣 bejelentést is bárki küldheti (2 percenként egyet).
+- A régi telefonok (a régi saját kulcsos értesítéssel) az app következő megnyitásakor maguktól átállnak.
+- Beállítás: `postalada-worker.js` a Cloudflare-en, a GitHub PUSH_CONFIG titokba pedig: `{"postalada":"https://….workers.dev","kulcs":"…"}`.

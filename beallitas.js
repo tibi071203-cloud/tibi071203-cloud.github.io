@@ -92,6 +92,7 @@ async function loadAll(cfgs, get) {
   for (const c of cfgs) {
     const id = deviceId(c); let s = null;
     try {
+      if (c._mb !== undefined) { s = c._mb; const m = merge(s); m._synced = !!s; out.set(id, m); continue; }
       let txt = null;
       if (process.env.BEALLITAS_DIR) { try { txt = require('node:fs').readFileSync(require('node:path').join(process.env.BEALLITAS_DIR, id + '.enc'), 'utf8'); } catch (e) {} }
       else if (repo) { const r = await get('https://raw.githubusercontent.com/' + repo + '/beallitasok/' + id + '.enc?t=' + Date.now()); if (r.ok) txt = await r.text(); }

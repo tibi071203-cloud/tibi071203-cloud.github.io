@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { STATUS, FEEDS, SECTIONS, QUOTES, readFeeds, readQuotes, sendPushDevice: sendPushDevice0, pushConfigs, get } = require('./gen.js');
+const { loadMailbox, mailboxInfo, STATUS, FEEDS, SECTIONS, QUOTES, readFeeds, readQuotes, sendPushDevice: sendPushDevice0, pushConfigs, get } = require('./gen.js');
 const A = require('./adatok.js');
 const B = require('./beallitas.js');
 
@@ -95,7 +95,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   st = { seen: [], alerts: {}, recent: [], times: {}, ...(st || {}) };
   st.times = st.times || {}; st.push = st.push || { date: '', n: 0 }; pushCount = st.push; st.dev = st.dev || {}; devStat = st.dev;
   const seenSet = new Set(st.seen);
-  const cfgs = pushConfigs();
+  await loadMailbox(); const cfgs = pushConfigs();
   let settings = new Map(), latest = [], quotes = null, calendar = null, charts = null, macro = null, polls = null, round = 0;
   let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null, tv = null, lakas = null, helyi = null, programok = null;
   // a korábban közzétett adatok visszatöltése (így a ritkán frissülők nem tűnnek el, és nem kell mindent újra letölteni)
@@ -127,7 +127,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
     round++;
     const rs = Date.now();
     try {
-      if (round === 1 || round % 5 === 0) { await E.refreshSubs(cfgs); settings = await B.loadAll(cfgs, get); }
+      if (round === 1 || round % 5 === 0) { if (round > 1 && await loadMailbox()) { cfgs.length = 0; cfgs.push(...pushConfigs()); } await E.refreshSubs(cfgs); settings = await B.loadAll(cfgs, get); }
 
       // 1) hírek
       const all = [];
@@ -564,8 +564,9 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
       if (lakas) files['lakas.json'] = { updated: now, ...lakas };
       if (helyi) files['helyi.json'] = { updated: now, items: helyi };
       if (programok) files['programok.json'] = { updated: now, items: programok };
+      if (mailboxInfo()) files['postalada.json'] = { updated: now, ...mailboxInfo() };
       if (STATUS.pushOk) st.pushOk = STATUS.pushOk;
-      files['allapot.json'] = { updated: now, stateOk: !firstRun0, devs: Object.fromEntries(cfgs.map((c) => [B.deviceId(c), { ...(st.dev[B.deviceId(c)] || {}), ...(c._refreshed ? { refreshed: c._refreshed } : {}) }])), lastRound: lastRound, pushErr: STATUS.pushErr || (Object.values(st.dev).map((d) => d.err).filter(Boolean).sort((a, b) => b.t - a.t)[0] || null), pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
+      files['allapot.json'] = { updated: now, stateOk: !firstRun0, devs: Object.fromEntries(cfgs.map((c) => [B.deviceId(c), { ...(st.dev[B.deviceId(c)] || {}), ...(c._refreshed ? { refreshed: c._refreshed } : {}) }])), lastRound: lastRound, pushErr: STATUS.pushErr || (Object.values(st.dev).map((d) => d.err).filter(Boolean).sort((a, b) => b.t - a.t)[0] || null), pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, mailbox: STATUS.mailbox || null, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
         data: { hirek: latest.length, arfolyam: quotes ? quotes.length : 0, grafikon: charts ? Object.keys(charts).length : 0, naptar: calendar ? calendar.length : 0, mutatok: macro ? macro.length : 0, kutatasok: polls ? polls.polls.length : 0 } };
       publish(files);
       fs.writeFileSync(STATE_FILE, JSON.stringify(st));
