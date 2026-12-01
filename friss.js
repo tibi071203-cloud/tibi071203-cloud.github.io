@@ -455,6 +455,14 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
             }
           } catch (e) { logErr('Helyi hírek: ' + e.message); }
         }
+        // születésnap-emlékeztető: előző este 19 órakor, és aznap reggel (ha a napindító ki van kapcsolva)
+        { const tmr = E.bpDate(new Date(nowMs + 86400e3)).slice(5), td = today.slice(5), yr = +today.slice(0, 4);
+          for (const d of devs) {
+            if (!d.s.bdays.length) continue;
+            if (hm >= 19 * 60) { const bd = d.s.bdays.filter((b) => b.md === tmr); const k = 'bd-eve-' + B.deviceId(d.c) + '-' + today; if (bd.length && !st.sent[k]) { st.sent[k] = nowMs; await sendPushDevice(d.c, [{ title: '🎉 Holnap születésnap: ' + bd.map((b) => b.name).join(', '), body: bd.map((b) => b.name + (b.y ? ' ' + (yr + (tmr < td ? 1 : 0) - b.y) + ' éves lesz' : '')).join(' · ') + ' – ne felejtsd el felköszönteni!', url: APP + '#nevnap', tag: 'bd-' + tmr }], 12 * 3600); } }
+            if (!d.s.morning && hm >= 7 * 60 + 30) { const bd = d.s.bdays.filter((b) => b.md === td); const k = 'bd-day-' + B.deviceId(d.c) + '-' + today; if (bd.length && !st.sent[k]) { st.sent[k] = nowMs; await sendPushDevice(d.c, [{ title: '🎉 Ma születésnapja van: ' + bd.map((b) => b.name).join(', '), body: bd.map((b) => b.name + (b.y ? ' ma ' + (yr - b.y) + ' éves' : '')).join(' · '), url: APP + '#nevnap', tag: 'bd-' + td }], 12 * 3600); } }
+          }
+        }
         // napindító reggel 7:00 és 9:00 között, készülékenként naponta egyszer
         if (hm >= 7 * 60 && hm < 9 * 60) for (const d of devs) {
           if (!d.s.morning) continue;
@@ -464,6 +472,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
           const nd = nevnap && nevnap.days && nevnap.days[E5.bpParts(new Date()).key];
           if (nd && nd.main.length) { const all = nd.main.concat(nd.other).map(E.fold), who = d.s.names.filter((n) => all.includes(E.fold(n.split(/\s+/)[0]))); parts.push('🎂 ' + (who.length ? who.join(', ') + ' névnapja!' : 'Ma ' + nd.main.join(', ') + ' névnapja')); }
           if (sport) { const ev = Object.values(sport.leagues || {}).flatMap((L) => L.events).filter((e) => e.state === 'pre' && E.bpDate(new Date(e.t)) === today && E.hit(e.home + ' ' + e.away + ' ' + e.homeFull + ' ' + e.awayFull, E.teamWords(d.s.sport.teams))); if (ev[0]) parts.push('⚽ ' + new Date(ev[0].t).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' }) + ' ' + ev[0].home + '–' + ev[0].away); if (sport.f1 && sport.f1.next && E.bpDate(new Date(sport.f1.next.t)) === today && d.s.sport.f1) parts.push('🏎️ ' + sport.f1.next.name + ' ' + new Date(sport.f1.next.t).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })); }
+          { const bd = d.s.bdays.filter((b) => b.md === today.slice(5)); if (bd.length) parts.unshift('🎉 ' + bd.map((b) => b.name + (b.y ? ' (' + (+today.slice(0, 4) - b.y) + ')' : '')).join(', ') + ' születésnapja!'); }
           if (E.MNB_DATES.includes(today)) parts.push('🏦 Ma 14:00 MNB-kamatdöntés');
           const eur = quotes && quotes.find((x) => x.name === 'EUR/HUF'); if (eur) parts.push('💶 ' + eur.price.toFixed(1).replace('.', ',') + ' Ft');
           const tr = (traffic || []).filter((x) => Date.now() - Date.parse(x.t) < 3 * 3600e3 && E.hit(x.title, d.s.traffic.words)); if (tr.length) parts.push('🚗 ' + tr[0].title.slice(0, 60));

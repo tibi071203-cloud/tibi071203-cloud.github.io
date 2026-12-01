@@ -139,3 +139,7 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 ## 13. kör
 - **☀️ Napindító** (reggel 7 és 9 között egyszer): egy értesítés a napról – időjárás (ha megadtad a várost), névnap (az ismerőseidé kiemelve), a kedvenc csapatod mai meccse, F1, MNB-döntés napja, euróárfolyam, friss közlekedési gond. Kikapcsolható: ☰ Több → 🔔 Értesítések.
 - **📍 Helyi hírek** (☰ Több → Hírek, + kezdőlap): friss hírek a figyelt településekről (alap: Mosonmagyaróvár, Moson, Győr, Hegyeshalom, Szigetköz – bővíthető) és a Kisalföldből, értesítéssel.
+
+## 14. kör
+- **📅 7 napos előrejelzés** (🌤️ Időjárás panel): napok ikonokkal, eső esélye és mennyisége, szél, min/max hőmérséklet grafikonon.
+- **🎉 Születésnapok** (☰ Több → Névnap, szülinap): név + dátum (évszámmal kiírja, hány éves lesz). Előző este 19 órakor és aznap reggel (a napindítóban) emlékeztet; a kezdőlapon is megjelenik aznap és előtte. ☁️ szinkron kell az értesítéshez.

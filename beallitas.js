@@ -25,6 +25,7 @@ const DEFAULTS = {
   wxNotif: true,
   airNotif: true,
   local: { on: true, words: ['Mosonmagyaróvár', 'Moson', 'Győr', 'Hegyeshalom', 'Szigetköz'] },   // helyi hírek
+  bdays: [],                             // születésnapok: { name, md: 'MM-DD', y: évszám vagy null }
   morning: true,                         // napindító értesítés reggel 7-kor                        // levegőminőség- és pollenriasztás
   mute: [],                              // tiltólista: ezekről a szavakról nem kérek értesítést
   notifMode: 'all',                      // 'all' = minden új hír, 'important' = ha legalább minSrc lap írt róla, 'digest' = óránként egy összesítő
@@ -66,6 +67,7 @@ function merge(s) {
   o.airNotif = o.airNotif !== false;
   o.local = { on: o.local.on !== false, words: (Array.isArray(o.local.words) ? o.local.words : DEFAULTS.local.words).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 10) };
   o.morning = o.morning !== false;
+  o.bdays = (Array.isArray(o.bdays) ? o.bdays : []).filter((b) => b && /^\d\d-\d\d$/.test(b.md)).map((b) => ({ name: String(b.name || '').slice(0, 40), md: b.md, y: +b.y > 1900 && +b.y < 2100 ? +b.y : null })).slice(0, 100);
   o.names = (Array.isArray(o.names) ? o.names : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 60);
   o.nameNotif = o.nameNotif !== false;
   o.mute = (Array.isArray(o.mute) ? o.mute : []).map(String).map((x) => x.trim()).filter(Boolean).slice(0, 50);
