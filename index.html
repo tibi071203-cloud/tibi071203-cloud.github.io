@@ -336,6 +336,10 @@ svg.parl{width:100%;max-width:420px;display:block;margin:4px auto;color:var(--tx
 .w7d{display:flex;flex-direction:column;align-items:center;gap:1px}.w7d b{font-size:13px}.w7d small{color:var(--tx2);font-size:11px;line-height:1.25}
 .w7i{font-size:24px;margin:2px 0}.w7r{min-height:28px}.w7svg{width:100%;height:auto;display:block;margin-top:2px}
 .bdadd{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}.bdadd .btn{grid-column:1/-1;margin:2px 0}.bdy{font-size:13px;color:var(--tx2);display:flex;gap:6px;align-items:center}
+
+.reptypes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.rt{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:12px;padding:8px 2px;font-size:12px;font-weight:650;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rt span{font-size:22px}.rt.on{border-color:var(--acc);background:rgba(77,163,255,.15)}
 </style>
 </head>
 <body>
@@ -2477,6 +2481,125 @@ HOME_BLOCKS.splice(HOME_BLOCKS.findIndex((b) => b[0] === 'nameday'), 0, ['bday',
 const t5 = TILES.find((t) => t[0] === 'names'); if (t5) t5[2] = 'Névnap, szülinap';
 TAGS5.names += ' születésnap szülinap';
 if (location.hash === '#nevnap') setTimeout(() => openPanel('names'), 500);
+
+
+// =====================================================================
+// 15. KÖR: 🏙️ városválasztó, 🎭 helyi programok, 📣 helyi bejelentések, 🌍 nyelv (angol / német)
+// =====================================================================
+// ---------- 🏙️ városválasztó ----------
+if (S.events === undefined) S.events = true;
+if (S.reports === undefined) S.reports = true;
+if (S.city === undefined) S.city = null;
+EXTRA_PANELS.city = () => '<p style="color:var(--tx2);font-size:14px;margin:0">Válaszd ki a településed – az app hozzá igazítja az időjárást, a helyi híreket, a programokat, a közlekedést és a bejelentéseket.</p>' +
+  (S.city ? '<div class="dash" style="cursor:default;margin:8px 0"><span class="big">🏙️</span><div><b>' + esc(S.city.name) + '</b><small>' + esc(S.city.county || '') + '</small></div></div>' : '') +
+  '<div class="row"><input class="inp" id="cityQ" placeholder="pl. Mosonmagyaróvár"><button class="btn" id="cityFind" style="flex:none;width:auto;margin:4px 0">Keresés</button></div><div id="cityRes"></div>';
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('#cityFind')) {
+    $('#cityRes').innerHTML = '<div class="skel"></div>';
+    try { const j = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=hu&format=json&name=' + encodeURIComponent($('#cityQ').value.trim()))).json();
+      const res = (j.results || []).filter((x) => x.country_code === 'HU' || true);
+      $('#cityRes').innerHTML = res.length ? res.map((x) => '<button class="arch" data-city=\'' + esc(JSON.stringify({ name: x.name, county: x.admin1 || '', lat: x.latitude, lon: x.longitude })) + '\'><b>' + esc(x.name) + '</b><span>' + esc([x.admin2, x.admin1, x.country].filter(Boolean).join(', ')) + '</span></button>').join('') : '<p style="color:var(--tx2)">Nincs ilyen település.</p>';
+    } catch (err) { $('#cityRes').innerHTML = '<p style="color:var(--tx2)">A keresés nem sikerült.</p>'; }
+    return;
+  }
+  const b = e.target.closest('[data-city]'); if (!b) return;
+  const c = JSON.parse(b.dataset.city), uniq = (a) => [...new Set(a)].slice(0, 10);
+  S.city = c; WX = { name: c.name, lat: c.lat, lon: c.lon }; localStorage.setItem('hirapp-wx', JSON.stringify(WX)); S.wx = WX;
+  S.local.words = uniq([c.name].concat(S.local.words)); S.traffic.words = uniq([c.name].concat(S.traffic.words));
+  saveSettings(); wxData = null; loadWx(true); loadAir(true); loadWxAlerts();
+  $('#sPanel').classList.remove('open'); toast('🏙️ ' + c.name + ' beállítva'); if (view === 'news') render();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cityQ') $('#cityFind').click(); });
+TOUR[0][3] = 'city'; TOUR[0][2] += ' Kezdd azzal, hogy kiválasztod a településed.';
+const _drawTour = drawTour;
+drawTour = function () { _drawTour(); const b = document.querySelector('#tour [data-tact="city"]'); if (b) b.textContent = '🏙️ Városom kiválasztása'; };
+
+// ---------- 🎭 helyi programok ----------
+let PROG = null;
+async function loadProg() { try { PROG = (await getRaw('programok.json', 30 * 60e3)).items || []; } catch (e) {} }
+loadProg(); setInterval(() => { if (!document.hidden) loadProg(); }, 30 * 60e3);
+const myCities = () => (S.city ? [S.city.name] : []).concat(S.local.words.slice(0, 3));
+const myProg = () => (PROG || []).filter((p) => myCities().some((c) => kwMatch(p.title, c) || p.city === c));
+EXTRA_PANELS.programok = () => { const l = myProg(); return (l.length ? l.map((p) => listLink(p)).join('') : '<p style="color:var(--tx2)">' + (PROG ? 'Most nincs friss programhír a településedről.' : 'A következő frissítés után lesz itt.') + '</p>') + '<h4 class="st">Értesítés</h4>' + sw4('events', '🎭 Hétvégi programajánló péntek délután', S.events) + syncLine() + '<p class="note" style="text-align:left">A programok a helyi hírekből jönnek (Google Hírek). A településedet a 🏙️ Városom menüben állíthatod.</p>'; };
+PARTS6.prog = () => { const d = new Date().getDay(); if (!(d === 5 || d === 6 || d === 0)) return ''; const l = myProg().slice(0, 2); if (!l.length) return ''; return '<div class="mini" data-open="programok"><span>🎭</span><div><b>Hétvégi programok</b>' + l.map((p) => '<small>' + esc(p.title) + '</small>').join('') + '</div></div>'; };
+HOME_BLOCKS.splice(HOME_BLOCKS.findIndex((b) => b[0] === 'helyi') + 1, 0, ['prog', '🎭 Hétvégi programok (péntek–vasárnap)']);
+
+// ---------- 📣 helyi bejelentések ----------
+const REP_T = [['🚗', 'Dugó'], ['💥', 'Baleset'], ['🚧', 'Útlezárás'], ['⚡', 'Áramszünet'], ['💧', 'Vízszünet'], ['🧊', 'Csúszós út'], ['🌫️', 'Sűrű köd'], ['📣', 'Egyéb']];
+let REPS = [], repType = null;
+async function loadReps() { const ri = repoInfo(); if (!ri) return; try { const r = await fetch('https://raw.githubusercontent.com/' + ri.owner + '/' + ri.repo + '/bejelentesek/bejelentesek.json?t=' + Date.now()); if (r.ok) REPS = ((await r.json()).items || []).filter((x) => Date.now() - x.t < 6 * 3600e3); } catch (e) {} }
+loadReps(); setInterval(() => { if (!document.hidden) loadReps(); }, 3 * 60e3);
+const nearReps = () => REPS.filter((r) => myCities().some((c) => fold(c) === fold(r.place) || kwMatch(r.place, c))).sort((a, b) => b.t - a.t);
+async function myRepId() { try { const d = await Promise.race([deviceInfo(), new Promise((r) => setTimeout(() => r(null), 1500))]); if (d && d.id) return d.id; } catch (e) {} let x = localStorage.getItem('hirapp-repid'); if (!x) { x = Math.random().toString(36).slice(2, 12); localStorage.setItem('hirapp-repid', x); } return x; }
+EXTRA_PANELS.bejelentes = () => {
+  const l = nearReps();
+  return '<h4 class="st" style="margin-top:0">Mi történt a környéken?</h4><div class="reptypes">' + REP_T.map(([ic, t]) => '<button class="rt' + (repType === t ? ' on' : '') + '" data-rt="' + t + '"><span>' + ic + '</span>' + t + '</button>').join('') + '</div>' +
+    '<input class="inp" id="repPlace" value="' + esc(S.city ? S.city.name : (S.local.words[0] || '')) + '" placeholder="település"><input class="inp" id="repText" maxlength="120" placeholder="hol pontosan? (pl. M1 Óvár felé, Fő utca)"><button class="btn" id="repSend">📣 Bejelentés küldése</button>' +
+    (ghToken() ? '' : '<p style="color:var(--down);font-size:13px">A bejelentéshez kell a ☁️ Szinkronizálás (GitHub-kulcs).</p>') +
+    '<h4 class="st">Friss bejelentések (6 órán belül)</h4>' + (l.length ? l.map((r) => '<div class="li"><div style="font-size:22px">' + r.ic + '</div><div class="g"><b>' + esc(r.type) + '</b> – ' + esc(r.place) + (r.text ? '<small>' + esc(r.text) + '</small>' : '') + '<small>' + ago(new Date(r.t).toISOString()) + '</small></div></div>').join('') : '<p style="color:var(--tx2)">Nincs friss bejelentés a környékeden. 👍</p>') +
+    '<h4 class="st">Értesítés</h4>' + sw4('reports', '📣 Szólj, ha a környékemen bejelentés érkezik', S.reports) + '<p class="note" style="text-align:left">Csak valós, közérdekű dolgot jelents. A bejelentések 6 óra után eltűnnek. Vészhelyzetben hívd a 112-t!</p>';
+};
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-rt]'); if (t) { repType = t.dataset.rt; document.querySelectorAll('.rt').forEach((x) => x.classList.toggle('on', x === t)); return; }
+  if (!e.target.closest('#repSend')) return;
+  if (!repType) return toast('Válaszd ki, mi történt');
+  const place = $('#repPlace').value.trim(); if (!place) return toast('Add meg a települést');
+  if (!ghToken() || !repoInfo()) return toast('Ehhez kell a ☁️ Szinkronizálás');
+  const last = +localStorage.getItem('hirapp-replast') || 0; if (Date.now() - last < 120e3) return toast('Két bejelentés között várj 2 percet');
+  const btn = $('#repSend'); btn.disabled = true; btn.textContent = 'Küldés…';
+  try {
+    const ri = repoInfo(), base = '/repos/' + ri.owner + '/' + ri.repo, path = base + '/contents/bejelentesek.json';
+    const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), by: await myRepId(), t: Date.now(), place: place.slice(0, 50), type: repType, ic: REP_T.find((x) => x[1] === repType)[0], text: $('#repText').value.trim().slice(0, 120) };
+    await (async () => {
+      if (!(await gh(base + '/branches/bejelentesek'))) { const main = await gh(base + '/git/ref/heads/main'); await gh(base + '/git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/bejelentesek', sha: main.object.sha }) }); }
+      const ex = await gh(path + '?ref=bejelentesek&t=' + Date.now());
+      let items = []; if (ex && ex.content) { try { items = JSON.parse(decodeURIComponent(escape(atob(ex.content.replace(/\n/g, ''))))).items || []; } catch (err) {} }
+      items = items.filter((x) => Date.now() - x.t < 6 * 3600e3).concat(rec).slice(-200);
+      await gh(path, { method: 'PUT', body: JSON.stringify({ message: 'Bejelentés: ' + rec.type + ' – ' + rec.place, branch: 'bejelentesek', content: btoa(unescape(encodeURIComponent(JSON.stringify({ items })))), ...(ex ? { sha: ex.sha } : {}) }) });
+    })();
+    localStorage.setItem('hirapp-replast', Date.now()); REPS.push(rec); repType = null; toast('📣 Elküldve – köszönjük!'); renderPanel();
+  } catch (err) { toast('Nem sikerült: ' + err.message); btn.disabled = false; btn.textContent = '📣 Bejelentés küldése'; }
+});
+PARTS6.rep = () => { const l = nearReps().slice(0, 2); if (!l.length) return ''; return '<div class="mini" data-open="bejelentes"><span>📣</span><div>' + l.map((r) => '<b>' + r.ic + ' ' + esc(r.type) + ' – ' + esc(r.place) + '</b><small>' + (r.text ? esc(r.text) + ' · ' : '') + ago(new Date(r.t).toISOString()) + '</small>').join('') + '</div></div>'; };
+HOME_BLOCKS.splice(1, 0, ['rep', '📣 Friss bejelentések a környéken']);
+if (location.hash === '#bejelentes') setTimeout(() => openPanel('bejelentes'), 500);
+if (location.hash === '#programok') setTimeout(() => openPanel('programok'), 500);
+
+TILES.push(['city', '🏙️', 'Városom'], ['programok', '🎭', 'Helyi programok'], ['bejelentes', '📣', 'Bejelentés']);
+GROUPS5[2][1].unshift('city', 'bejelentes', 'programok');
+Object.assign(TAGS5, { city: 'város település hely beállítás', programok: 'program rendezvény koncert vásár hétvége', bejelentes: 'bejelentés jelzés dugó baleset áramszünet' });
+
+// ---------- 🌍 nyelv: angol / német felület (a hírek eredeti nyelven maradnak) ----------
+const L10N = {
+  en: { 'Hírek': 'News', 'Friss': 'Latest', 'Árfolyamok': 'Markets', 'Mentett': 'Saved', 'Több': 'More', 'Jó reggelt': 'Good morning', 'Szép napot': 'Good afternoon', 'Jó estét': 'Good evening', 'Jó éjszakát': 'Good night', '📖 A nap 10 híre': '📖 Top 10 today', '🎧 Hallgasd meg': '🎧 Listen', '🔥 Most a legfontosabb': '🔥 Top stories now', '🎯 Neked szóló hírek': '🎯 For you', 'Mind ›': 'All ›', 'Portfólióm': 'My portfolio', 'Időrendben': 'Chronological', '🔥 Legfontosabb': '🔥 Top', 'Lapok': 'Sources', '⭐ Kedvencek': '⭐ Favourites', '📰 Hírek': '📰 News', '💰 Pénz': '💰 Money', '🌍 Mindennapok': '🌍 Everyday', '⚙️ Beállítások': '⚙️ Settings', 'Időjárás': 'Weather', 'Közlekedés': 'Traffic', 'Sport': 'Sport', 'Pénztárca': 'Wallet', 'Portfólió': 'Portfolio', 'Figyelőlista': 'Watchlist', 'Értesítések és szűrők': 'Notifications & filters', 'Kulcsszavak': 'Keywords', 'Megjelenés': 'Appearance', 'Szinkronizálás': 'Sync', 'Állapot': 'Status', 'Súgó': 'Help', 'Városom': 'My town', 'Helyi hírek': 'Local news', 'Helyi programok': 'Local events', 'Bejelentés': 'Report', 'Névnap, szülinap': 'Name days, birthdays', 'Ünnepek': 'Holidays', 'Lottó': 'Lottery', 'Ma történt': 'On this day', 'Ma a tévében': 'On TV tonight', 'Lakáspiac': 'Housing', 'Választási becslés': 'Election estimate', 'Heti statisztika': 'Weekly stats', 'Tiltólista': 'Mute list', 'Mentés, visszatöltés': 'Backup & restore', 'Gépre telepítés': 'Install on PC', 'Saját források': 'My sources', 'Kezdőlap és sáv': 'Home & tab bar', 'Menü testreszabása': 'Customise menu', 'Archívum': 'Archive', 'Gazdasági naptár': 'Economic calendar', 'Gazdasági mutatók': 'Economic indicators', 'Árfolyam-riasztás': 'Price alerts', 'Pénzváltó': 'Converter', 'Telepítés': 'Install', 'Napi kvíz': 'Daily quiz', 'Közvélemény-kutatások': 'Polls', 'Parlament': 'Parliament', 'Hozzáadás': 'Add', 'Mentés': 'Save', 'Keresés': 'Search', 'Bezárás': 'Close', 'Tovább ›': 'Next ›', '‹ Vissza': '‹ Back', 'Kihagyom': 'Skip', 'Kezdjük! 🚀': "Let's go! 🚀", 'Megmutatom': 'Show me', 'Nyelv': 'Language', '🔍 Keresés a menüben…': '🔍 Search menu…', 'perce': 'min ago', 'órája': 'h ago', 'most': 'now', 'Mennyi értesítés jöjjön?': 'How many notifications?', '📣 Minden új hír': '📣 Every new story', '🔥 Csak a fontosak': '🔥 Only important', '🕐 Óránkénti összesítő': '🕐 Hourly digest', 'Napi korlát': 'Daily limit', 'nincs': 'none' },
+  de: { 'Hírek': 'Nachrichten', 'Friss': 'Neueste', 'Árfolyamok': 'Märkte', 'Mentett': 'Gespeichert', 'Több': 'Mehr', 'Jó reggelt': 'Guten Morgen', 'Szép napot': 'Guten Tag', 'Jó estét': 'Guten Abend', 'Jó éjszakát': 'Gute Nacht', '📖 A nap 10 híre': '📖 Top 10 heute', '🎧 Hallgasd meg': '🎧 Anhören', '🔥 Most a legfontosabb': '🔥 Wichtigste jetzt', '🎯 Neked szóló hírek': '🎯 Für dich', 'Mind ›': 'Alle ›', 'Portfólióm': 'Mein Portfolio', 'Időrendben': 'Chronologisch', '🔥 Legfontosabb': '🔥 Top', 'Lapok': 'Quellen', '⭐ Kedvencek': '⭐ Favoriten', '📰 Hírek': '📰 Nachrichten', '💰 Pénz': '💰 Geld', '🌍 Mindennapok': '🌍 Alltag', '⚙️ Beállítások': '⚙️ Einstellungen', 'Időjárás': 'Wetter', 'Közlekedés': 'Verkehr', 'Sport': 'Sport', 'Pénztárca': 'Geldbörse', 'Portfólió': 'Portfolio', 'Figyelőlista': 'Beobachtungsliste', 'Értesítések és szűrők': 'Benachrichtigungen & Filter', 'Kulcsszavak': 'Stichwörter', 'Megjelenés': 'Darstellung', 'Szinkronizálás': 'Synchronisierung', 'Állapot': 'Status', 'Súgó': 'Hilfe', 'Városom': 'Meine Stadt', 'Helyi hírek': 'Lokale Nachrichten', 'Helyi programok': 'Veranstaltungen', 'Bejelentés': 'Meldung', 'Névnap, szülinap': 'Namenstage, Geburtstage', 'Ünnepek': 'Feiertage', 'Lottó': 'Lotto', 'Ma történt': 'An diesem Tag', 'Ma a tévében': 'Heute im TV', 'Lakáspiac': 'Wohnungsmarkt', 'Választási becslés': 'Wahlprognose', 'Heti statisztika': 'Wochenstatistik', 'Tiltólista': 'Sperrliste', 'Mentés, visszatöltés': 'Sichern & Wiederherstellen', 'Gépre telepítés': 'Auf PC installieren', 'Saját források': 'Eigene Quellen', 'Kezdőlap és sáv': 'Startseite & Leiste', 'Menü testreszabása': 'Menü anpassen', 'Archívum': 'Archiv', 'Gazdasági naptár': 'Wirtschaftskalender', 'Gazdasági mutatók': 'Wirtschaftsdaten', 'Árfolyam-riasztás': 'Kursalarm', 'Pénzváltó': 'Währungsrechner', 'Telepítés': 'Installieren', 'Napi kvíz': 'Tagesquiz', 'Közvélemény-kutatások': 'Umfragen', 'Parlament': 'Parlament', 'Hozzáadás': 'Hinzufügen', 'Mentés': 'Speichern', 'Keresés': 'Suchen', 'Bezárás': 'Schließen', 'Tovább ›': 'Weiter ›', '‹ Vissza': '‹ Zurück', 'Kihagyom': 'Überspringen', 'Kezdjük! 🚀': "Los geht's! 🚀", 'Megmutatom': 'Zeig mir', 'Nyelv': 'Sprache', '🔍 Keresés a menüben…': '🔍 Menü durchsuchen…', 'perce': 'Min.', 'órája': 'Std.', 'most': 'jetzt', 'Mennyi értesítés jöjjön?': 'Wie viele Benachrichtigungen?', '📣 Minden új hír': '📣 Jede neue Meldung', '🔥 Csak a fontosak': '🔥 Nur Wichtiges', '🕐 Óránkénti összesítő': '🕐 Stündliche Übersicht', 'Napi korlát': 'Tageslimit', 'nincs': 'keins' },
+};
+Object.assign(L10N.en, { 'Mind': 'All', 'Magyar': 'Hungary', 'Világ': 'World', 'Magyar tőzsde': 'HU markets', 'Világtőzsde': 'World markets', 'Magyar politika': 'Hungarian politics', 'Világpolitika': 'World politics', 'Magyar gazdaság és tőzsde': 'Hungarian economy & markets', 'Világgazdaság és tőzsde': 'World economy & markets', '⭐ Figyelőlista': '⭐ Watchlist', '🇭🇺 Budapesti tőzsde': '🇭🇺 Budapest Stock Exchange', '💱 Forint': '💱 Forint', '🌍 Világpiac': '🌍 Global markets', '🛢️ Nyersanyag és kripto': '🛢️ Commodities & crypto', 'Továbbiak': 'More', 'Mi történt a környéken?': 'What happened nearby?', '📣 Bejelentés küldése': '📣 Send report', 'Friss bejelentések (6 órán belül)': 'Recent reports (last 6 hours)', 'Értesítés': 'Notifications', 'Dugó': 'Traffic jam', 'Baleset': 'Accident', 'Útlezárás': 'Road closed', 'Áramszünet': 'Power cut', 'Vízszünet': 'Water outage', 'Csúszós út': 'Slippery road', 'Sűrű köd': 'Dense fog', 'Egyéb': 'Other', 'Hétvégi programok': 'Weekend events', '🏙️ Városom kiválasztása': '🏙️ Choose my town', 'Tartsd lenyomva bármelyik csempét, hogy kedvenc legyen (vagy kivedd).': 'Long-press any tile to add or remove it from favourites.' });
+Object.assign(L10N.de, { 'Mind': 'Alle', 'Magyar': 'Ungarn', 'Világ': 'Welt', 'Magyar tőzsde': 'HU-Börse', 'Világtőzsde': 'Weltbörsen', 'Magyar politika': 'Ungarische Politik', 'Világpolitika': 'Weltpolitik', 'Magyar gazdaság és tőzsde': 'Ungarns Wirtschaft & Börse', 'Világgazdaság és tőzsde': 'Weltwirtschaft & Börse', '⭐ Figyelőlista': '⭐ Beobachtungsliste', '🇭🇺 Budapesti tőzsde': '🇭🇺 Budapester Börse', '💱 Forint': '💱 Forint', '🌍 Világpiac': '🌍 Weltmärkte', '🛢️ Nyersanyag és kripto': '🛢️ Rohstoffe & Krypto', 'Továbbiak': 'Mehr', 'Mi történt a környéken?': 'Was ist in der Nähe passiert?', '📣 Bejelentés küldése': '📣 Meldung senden', 'Friss bejelentések (6 órán belül)': 'Aktuelle Meldungen (6 Stunden)', 'Értesítés': 'Benachrichtigung', 'Dugó': 'Stau', 'Baleset': 'Unfall', 'Útlezárás': 'Straßensperre', 'Áramszünet': 'Stromausfall', 'Vízszünet': 'Wasserausfall', 'Csúszós út': 'Glatte Straße', 'Sűrű köd': 'Dichter Nebel', 'Egyéb': 'Sonstiges', 'Hétvégi programok': 'Wochenend-Tipps', '🏙️ Városom kiválasztása': '🏙️ Meine Stadt wählen', 'Tartsd lenyomva bármelyik csempét, hogy kedvenc legyen (vagy kivedd).': 'Kachel lange drücken, um sie zu Favoriten hinzuzufügen oder zu entfernen.' });
+let LANG = localStorage.getItem('hirapp-lang') || 'hu';
+function trText(s) {
+  const D = L10N[LANG]; if (!D) return s;
+  const t = s.trim(); if (D[t]) return s.replace(t, D[t]);
+  // köszönés: „Jó reggelt! 👋”
+  for (const k of ['Jó reggelt', 'Szép napot', 'Jó estét', 'Jó éjszakát']) if (t.startsWith(k)) return s.replace(k, D[k]);
+  const e2 = t.match(/^(\S{1,4}\s+)(.+)$/); if (e2 && D[e2[2]] && !/[a-zA-Záéíóöőúüű]/.test(e2[1])) return s.replace(t, e2[1] + D[e2[2]]);
+  const m = t.match(/^(\d+) (perce|órája)$/); if (m) return s.replace(t, m[1] + ' ' + D[m[2]]);
+  return s;
+}
+function trNode(root) {
+  if (LANG === 'hu' || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest('a[href^="http"], .tt, .fi h3, .story h2, .story p, input, textarea, .g > b, small') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const ns = []; while (w.nextNode()) ns.push(w.currentNode);
+  ns.forEach((n) => { const v = trText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
+  root.querySelectorAll && root.querySelectorAll('[placeholder]').forEach((el) => { const v = trText(el.placeholder); if (v !== el.placeholder) el.placeholder = v; });
+}
+let trBusy = false;
+const trObs = new MutationObserver((ms) => { if (trBusy || LANG === 'hu') return; trBusy = true; try { ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) trNode(n); else if (n.nodeType === 3 && n.parentElement) trNode(n.parentElement); })); } finally { trBusy = false; } });
+trObs.observe(document.body, { childList: true, subtree: true });
+if (LANG !== 'hu') { document.documentElement.lang = LANG; trNode(document.body); }
+const _lookPanel15 = EXTRA_PANELS.look;
+EXTRA_PANELS.look = () => '<h4 class="st" style="margin-top:0">🌍 Nyelv / Language / Sprache</h4><div class="seg" id="langSeg">' + [['hu', '🇭🇺 Magyar'], ['en', '🇬🇧 English'], ['de', '🇩🇪 Deutsch']].map(([k, n]) => '<button data-lang="' + k + '" class="' + (LANG === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div><p style="color:var(--tx2);font-size:12.5px;margin:4px 0 10px">A menük és gombok nyelve. A hírek a forrásuk eredeti nyelvén jelennek meg. / Menus and buttons only – news stay in their original language.</p>' + _lookPanel15();
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (!b) return; LANG = b.dataset.lang; localStorage.setItem('hirapp-lang', LANG); location.reload(); });
 
 </script>
 </body>

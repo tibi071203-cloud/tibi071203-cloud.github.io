@@ -23,6 +23,7 @@ const E = require('./extra4.js');
 const E5 = require('./extra5.js');
 const E6 = require('./extra6.js');
 const E7 = require('./extra7.js');
+const E8 = require('./extra8.js');
 const { claudeJSON, AI_KEY } = require('./gen.js');
 const ICON = { ...Object.fromEntries(SECTIONS.map(([k, ic]) => [k, ic])), own: '⭐' };
 const bpNow = () => { const d = new Date(), f = (o) => d.toLocaleString('en-GB', { timeZone: 'Europe/Budapest', ...o }); return { date: d.toLocaleDateString('en-CA', { timeZone: 'Europe/Budapest' }), h: +f({ hour: '2-digit', hour12: false }).slice(0, 2), m: +f({ minute: '2-digit' }), dow: f({ weekday: 'short' }) }; };
@@ -96,7 +97,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   const seenSet = new Set(st.seen);
   const cfgs = pushConfigs();
   let settings = new Map(), latest = [], quotes = null, calendar = null, charts = null, macro = null, polls = null, round = 0;
-  let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null, tv = null, lakas = null, helyi = null;
+  let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null, tv = null, lakas = null, helyi = null, programok = null;
   // a korábban közzétett adatok visszatöltése (így a ritkán frissülők nem tűnnek el, és nem kell mindent újra letölteni)
   const prevFile = async (name) => {
     try {
@@ -119,6 +120,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   { const x = await prevFile('tv.json'); if (x) { tv = x; delete tv.updated; } }
   { const x = await prevFile('lakas.json'); if (x) { lakas = x; delete lakas.updated; } }
   { const x = await prevFile('helyi.json'); if (x) { helyi = x.items || null; } }
+  { const x = await prevFile('programok.json'); if (x) { programok = x.items || null; } }
   const due = (k, ms) => !st.times[k] || Date.now() - st.times[k] > ms;
 
   for (;;) {
@@ -442,7 +444,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         if (!st.times.helyi || nowMs - st.times.helyi >= 9 * 60e3) {
           st.times.helyi = nowMs;
           try {
-            const words = [...new Set(devs.flatMap((d) => (d.s.local.on ? d.s.local.words : [])).concat(E7.LOCAL_DEFAULT))];
+            const words = [...new Set(devs.flatMap((d) => (d.s.local.on ? d.s.local.words.concat(d.s.city ? [d.s.city.name] : []) : [])).concat(E7.LOCAL_DEFAULT))];
             const items = await E7.readLocal(words);
             const seen = (st.seenX.helyi = st.seenX.helyi || []), init = !st.seenX._helyiInit; st.seenX._helyiInit = 1;
             const fresh = items.filter((it) => !seen.includes(it.link) && Date.now() - Date.parse(it.t) < 6 * 3600e3);
@@ -479,6 +481,39 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
           if (!parts.length) continue;
           await sendPushDevice(d.c, [{ title: '☀️ Jó reggelt! Ma ' + new Date().toLocaleDateString('hu-HU', { timeZone: 'Europe/Budapest', weekday: 'long', month: 'long', day: 'numeric' }), body: parts.join(' · '), url: APP, tag: 'morning-' + today }], 4 * 3600);
         }
+      }
+
+      // ================= 15. kör: helyi programok, bejelentések =================
+      {
+        const nowMs = Date.now(), today = E.bpDate(), hm = E.bpHM(), dow = new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/Budapest', weekday: 'short' });
+        const devs = cfgs.map((c) => ({ c, s: settings.get(B.deviceId(c)) || B.merge(null) }));
+        st.sent = st.sent || {};
+        const cityOf = (s) => (s.city ? [s.city.name] : s.local.words.slice(0, 2));
+        if (!st.times.prog || nowMs - st.times.prog >= 2 * 3600e3) {
+          st.times.prog = nowMs;
+          try { programok = await E8.readEvents([...new Set(devs.flatMap((d) => cityOf(d.s)).concat(['Mosonmagyaróvár', 'Győr']))]); } catch (e) { logErr('Programok: ' + e.message); }
+        }
+        // pénteken 16 óra után: hétvégi programajánló
+        if (dow === 'Fri' && hm >= 16 * 60 && programok) for (const d of devs) {
+          if (!d.s.events) continue; const k = 'prog-' + B.deviceId(d.c) + '-' + today; if (st.sent[k]) continue;
+          const mine = programok.filter((p) => cityOf(d.s).some((c) => E.hit(p.title, [c]) || p.city === c)).slice(0, 3); if (!mine.length) continue;
+          st.sent[k] = nowMs;
+          await sendPushDevice(d.c, [{ title: '🎭 Hétvégi programok – ' + cityOf(d.s)[0], body: mine.map((p) => '• ' + p.title).join('\n'), url: APP + '#programok', tag: 'prog' }], 24 * 3600);
+        }
+        // a felhasználók bejelentései – a saját településükre szóló, a bejelentőn kívül mindenkinek
+        try {
+          const reps = await E8.readReports(); st.repSeen = (st.repSeen || []).slice(-300);
+          for (const r of reps) {
+            if (st.repSeen.includes(r.id)) continue; st.repSeen.push(r.id);
+            if (!st.seenX || !st.seenX._repInit) continue;
+            for (const d of devs) {
+              if (!d.s.reports || B.deviceId(d.c) === r.by || B.inQuiet(d.s)) continue;
+              const near = cityOf(d.s).concat(d.s.local.words).some((w) => E.fold(w) === E.fold(r.place) || E.hit(r.place, [w]));
+              if (near) await sendPushDevice(d.c, [{ title: (r.ic || '📣') + ' Bejelentés – ' + r.place, body: r.type + (r.text ? ': ' + r.text : ''), url: APP + '#bejelentes', tag: 'rep-' + r.id }], 3 * 3600);
+            }
+          }
+          st.seenX = st.seenX || {}; st.seenX._repInit = 1;
+        } catch (e) { logErr('Bejelentések: ' + e.message); }
       }
 
       // tőzsdezárás-összegzés hétköznap 17:10 és 17:59 között (egyszer naponta)
@@ -528,6 +563,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
       if (tv) files['tv.json'] = { updated: now, ...tv };
       if (lakas) files['lakas.json'] = { updated: now, ...lakas };
       if (helyi) files['helyi.json'] = { updated: now, items: helyi };
+      if (programok) files['programok.json'] = { updated: now, items: programok };
       if (STATUS.pushOk) st.pushOk = STATUS.pushOk;
       files['allapot.json'] = { updated: now, stateOk: !firstRun0, devs: Object.fromEntries(cfgs.map((c) => [B.deviceId(c), { ...(st.dev[B.deviceId(c)] || {}), ...(c._refreshed ? { refreshed: c._refreshed } : {}) }])), lastRound: lastRound, pushErr: STATUS.pushErr || (Object.values(st.dev).map((d) => d.err).filter(Boolean).sort((a, b) => b.t - a.t)[0] || null), pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
         data: { hirek: latest.length, arfolyam: quotes ? quotes.length : 0, grafikon: charts ? Object.keys(charts).length : 0, naptar: calendar ? calendar.length : 0, mutatok: macro ? macro.length : 0, kutatasok: polls ? polls.polls.length : 0 } };

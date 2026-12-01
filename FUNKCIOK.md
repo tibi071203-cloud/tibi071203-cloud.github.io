@@ -143,3 +143,10 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 ## 14. kör
 - **📅 7 napos előrejelzés** (🌤️ Időjárás panel): napok ikonokkal, eső esélye és mennyisége, szél, min/max hőmérséklet grafikonon.
 - **🎉 Születésnapok** (☰ Több → Névnap, szülinap): név + dátum (évszámmal kiírja, hány éves lesz). Előző este 19 órakor és aznap reggel (a napindítóban) emlékeztet; a kezdőlapon is megjelenik aznap és előtte. ☁️ szinkron kell az értesítéshez.
+
+## 15. kör
+- **🏙️ Városom** (☰ Több → Beállítások, és a bemutató első lépése): bármelyik település kiválasztható. Az app hozzáigazítja az időjárást, a levegőminőséget, a helyi híreket, a közlekedési figyelést, a programokat és a bejelentéseket.
+- **🎭 Helyi programok** (☰ Több → Mindennapok, péntektől vasárnapig a kezdőlapon is): koncertek, vásárok, rendezvények a településedről (a helyi hírekből). Pénteken 16 óra után értesítés a hétvégi programokról.
+- **📣 Bejelentés** (☰ Több → Mindennapok, + kezdőlap): dugó, baleset, útlezárás, áramszünet, vízszünet, csúszós út, köd. A környékeden élők értesítést kapnak róla, 6 óra után eltűnik. Küldeni csak ☁️ szinkronnal (GitHub-kulccsal) lehet.
+- **🌍 Nyelv** (☰ Több → 🔤 Megjelenés): magyar, angol, német felület. A menük, gombok, címek fordítódnak, a hírek és a hosszabb leírások magyarul maradnak.
+- **📱 Androidos widget** (csak a telepített Android-appban): euró, BUX, bitcoin és a 3 legfrissebb hír a kezdőképernyőn, félóránként frissül, a ⟳ jellel azonnal. Hozzáadás: a kezdőképernyőn hosszan nyomva → Widgetek → Napi Hírek.
