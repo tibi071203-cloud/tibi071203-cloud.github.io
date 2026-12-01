@@ -95,7 +95,16 @@ jobs:
           node twa.js "${{ github.repository_owner }}" "${{ github.event.repository.name }}" "${{ github.run_number }}" http://localhost:8799
           cd build-android
           bubblewrap update --skipVersionUpgrade < /dev/null
-          BUBBLEWRAP_KEYSTORE_PASSWORD="$PW" BUBBLEWRAP_KEY_PASSWORD="$PW" bubblewrap build --skipPwaValidation < /dev/null
+          # kezdőképernyő-widget (ha a fordítás elbukik, widget nélkül készül el az APK)
+          cp app/src/main/AndroidManifest.xml /tmp/manifest.bak
+          (cd .. && node widget.js "${{ github.repository_owner }}" "${{ github.event.repository.name }}")
+          if ! BUBBLEWRAP_KEYSTORE_PASSWORD="$PW" BUBBLEWRAP_KEY_PASSWORD="$PW" bubblewrap build --skipPwaValidation < /dev/null; then
+            echo "::warning::A widget nem fordult le – az APK widget nélkül készül."
+            cp /tmp/manifest.bak app/src/main/AndroidManifest.xml
+            find app/src/main -name 'HirWidget.java' -delete
+            rm -f app/src/main/res/layout/hir_widget.xml app/src/main/res/xml/hir_widget_info.xml app/src/main/res/drawable/hir_widget_bg.xml
+            BUBBLEWRAP_KEYSTORE_PASSWORD="$PW" BUBBLEWRAP_KEY_PASSWORD="$PW" bubblewrap build --skipPwaValidation < /dev/null
+          fi
           ls -la *.apk
 
       - name: APK és összekötő fájl mentése
