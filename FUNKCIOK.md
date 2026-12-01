@@ -135,3 +135,7 @@ A kulcsszavas hírek, árfolyam-riasztások, sport, lottó, időjárás minden m
 - **🌧️ Esőradar** (🌤️ Időjárás panel): az elmúlt 2 óra csapadéka animálva a városod körül (RainViewer + OpenStreetMap).
 - **🌬️ Levegőminőség és pollen** (🌤️ Időjárás panel + a kezdőlapon, ha rossz): európai levegőminőség-index, PM10/PM2,5, pollen (nyírfa, fűfélék, parlagfű, éger, üröm). Értesítés rossz levegőnél vagy erős pollennél (naponta legfeljebb egyszer, ☁️ szinkronnal).
 - **🏆 Tabellák** (⚽ Sport panel teteje): a követett bajnokságok állása, a kedvenc csapat kiemelve. Az NB I-ből az ingyenes forrás csak az első 5 helyet adja.
+
+## 13. kör
+- **☀️ Napindító** (reggel 7 és 9 között egyszer): egy értesítés a napról – időjárás (ha megadtad a várost), névnap (az ismerőseidé kiemelve), a kedvenc csapatod mai meccse, F1, MNB-döntés napja, euróárfolyam, friss közlekedési gond. Kikapcsolható: ☰ Több → 🔔 Értesítések.
+- **📍 Helyi hírek** (☰ Több → Hírek, + kezdőlap): friss hírek a figyelt településekről (alap: Mosonmagyaróvár, Moson, Győr, Hegyeshalom, Szigetköz – bővíthető) és a Kisalföldből, értesítéssel.

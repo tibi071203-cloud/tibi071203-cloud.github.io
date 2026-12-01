@@ -2398,6 +2398,32 @@ const _sportAfter12 = EXTRA_AFTER.sport;
 EXTRA_AFTER.sport = async () => { await _sportAfter12(); const box = $('#spBox'); if (box && sportData) box.insertAdjacentHTML('afterbegin', '<div id="tblBox">' + tableHTML(sportData) + '</div>'); };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-tbl]'); if (!b) return; tblLg = b.dataset.tbl; const x = $('#tblBox'); if (x) x.innerHTML = tableHTML(sportData); });
 
+
+// =====================================================================
+// 13. KÖR: 📍 helyi hírek + ☀️ napindító értesítés
+// =====================================================================
+if (!S.local) S.local = { on: true, words: ['Mosonmagyaróvár', 'Moson', 'Győr', 'Hegyeshalom', 'Szigetköz'] };
+if (S.morning === undefined) S.morning = true;
+let HELYI = null;
+async function loadHelyi() { try { HELYI = (await getRaw('helyi.json', 5 * 60e3)).items || []; } catch (e) {} }
+loadHelyi().then(() => { if (HELYI && view === 'news' && tab === 'all' && doc) render(); }); setInterval(() => { if (!document.hidden) loadHelyi(); }, 5 * 60e3);
+const _chipArr13 = chipArr;
+chipArr = (id) => (id === 'lw' ? S.local.words : _chipArr13(id));
+const myLocal = () => (HELYI || []).filter((x) => S.local.words.some((w) => kwMatch(x.title, w)) || /kisalf/i.test(x.source || '')).filter((x) => !muted(x.title));
+EXTRA_PANELS.helyi = () => {
+  const it = myLocal();
+  return (it.length ? it.slice(0, 30).map((x) => listLink(x)).join('') : '<p style="color:var(--tx2)">' + (HELYI ? 'Most nincs friss helyi hír.' : 'A következő frissítés után lesz itt.') + '</p>') +
+    '<h4 class="st">Figyelt települések, helyek</h4>' + chipEditor('lw', S.local.words, 'pl. Mosonszolnok, Lébény') +
+    sw4('local.on', '📍 Értesítés helyi hírekről', S.local.on, 'Ha valamelyik figyelt településről friss hír jelenik meg (körönként legfeljebb 3).') + syncLine() +
+    '<p class="note" style="text-align:left">Forrás: Google Hírek (a településnevekre keresve) és a Kisalföld. 10 percenként frissül.</p>';
+};
+PARTS6.helyi = () => { const it = myLocal().filter((x) => Date.now() - Date.parse(x.t) < 12 * 3600e3).slice(0, 2); if (!it.length) return ''; return '<div class="mini" data-open="helyi"><span>📍</span><div>' + it.map((x) => '<b>' + esc(x.title) + '</b><small>' + esc(x.source || '') + ' · ' + ago(x.t) + '</small>').join('') + '</div></div>'; };
+HOME_BLOCKS.splice(HOME_BLOCKS.findIndex((b) => b[0] === 'mini'), 0, ['helyi', '📍 Helyi hírek']);
+TILES.push(['helyi', '📍', 'Helyi hírek']); GROUPS5[0][1].splice(1, 0, 'helyi'); TAGS5.helyi = 'helyi mosonmagyaróvár győr település környék kisalföld';
+// napindító kapcsoló az Értesítések panelen
+const _notifAfter13 = EXTRA_AFTER.notif;
+EXTRA_AFTER.notif = async () => { await _notifAfter13(); const b = $('#nmodeBox'); if (b && !$('#mornBox')) b.insertAdjacentHTML('afterend', '<div id="mornBox">' + sw4('morning', '☀️ Napindító reggel 7-kor', S.morning, 'Egy értesítés a napról: időjárás, névnap, a csapatod meccse, MNB-döntés, euró, közlekedés.') + '</div>'); };
+
 </script>
 </body>
 </html>

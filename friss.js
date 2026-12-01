@@ -22,6 +22,7 @@ const MAX_PER_ROUND = 15;
 const E = require('./extra4.js');
 const E5 = require('./extra5.js');
 const E6 = require('./extra6.js');
+const E7 = require('./extra7.js');
 const { claudeJSON, AI_KEY } = require('./gen.js');
 const ICON = { ...Object.fromEntries(SECTIONS.map(([k, ic]) => [k, ic])), own: '⭐' };
 const bpNow = () => { const d = new Date(), f = (o) => d.toLocaleString('en-GB', { timeZone: 'Europe/Budapest', ...o }); return { date: d.toLocaleDateString('en-CA', { timeZone: 'Europe/Budapest' }), h: +f({ hour: '2-digit', hour12: false }).slice(0, 2), m: +f({ minute: '2-digit' }), dow: f({ weekday: 'short' }) }; };
@@ -95,7 +96,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   const seenSet = new Set(st.seen);
   const cfgs = pushConfigs();
   let settings = new Map(), latest = [], quotes = null, calendar = null, charts = null, macro = null, polls = null, round = 0;
-  let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null, tv = null, lakas = null;
+  let traffic = null, money = null, sport = null, nevnap = null, lotto = null, magyar = null, tv = null, lakas = null, helyi = null;
   // a korábban közzétett adatok visszatöltése (így a ritkán frissülők nem tűnnek el, és nem kell mindent újra letölteni)
   const prevFile = async (name) => {
     try {
@@ -117,6 +118,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
   { const x = await prevFile('magyarazat.json'); if (x) { magyar = x.items || null; } }
   { const x = await prevFile('tv.json'); if (x) { tv = x; delete tv.updated; } }
   { const x = await prevFile('lakas.json'); if (x) { lakas = x; delete lakas.updated; } }
+  { const x = await prevFile('helyi.json'); if (x) { helyi = x.items || null; } }
   const due = (k, ms) => !st.times[k] || Date.now() - st.times[k] > ms;
 
   for (;;) {
@@ -431,6 +433,45 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
         }
       }
 
+      // ================= 13. kör: helyi hírek, napindító =================
+      {
+        const nowMs = Date.now(), today = E.bpDate(), hm = E.bpHM();
+        const devs = cfgs.map((c) => ({ c, s: settings.get(B.deviceId(c)) || B.merge(null) }));
+        st.sent = st.sent || {}; st.seenX = st.seenX || {};
+        // helyi hírek (10 percenként)
+        if (!st.times.helyi || nowMs - st.times.helyi >= 9 * 60e3) {
+          st.times.helyi = nowMs;
+          try {
+            const words = [...new Set(devs.flatMap((d) => (d.s.local.on ? d.s.local.words : [])).concat(E7.LOCAL_DEFAULT))];
+            const items = await E7.readLocal(words);
+            const seen = (st.seenX.helyi = st.seenX.helyi || []), init = !st.seenX._helyiInit; st.seenX._helyiInit = 1;
+            const fresh = items.filter((it) => !seen.includes(it.link) && Date.now() - Date.parse(it.t) < 6 * 3600e3);
+            items.forEach((it) => { if (!seen.includes(it.link)) seen.unshift(it.link); }); seen.length = Math.min(seen.length, 500);
+            helyi = items;
+            if (!init) for (const d of devs) {
+              if (!d.s.local.on || B.inQuiet(d.s)) continue;
+              const mine = fresh.filter((it) => E.hit(it.title, d.s.local.words) && !B.muteHit(d.s, it.title)).slice(0, 3);
+              for (const it of mine) await sendPushDevice(d.c, [{ title: '📍 Helyi hír' + (E.hit(it.title, d.s.local.words) ? ' – ' + E.hit(it.title, d.s.local.words) : ''), body: it.title + (it.source ? ' (' + it.source + ')' : ''), url: it.link, tag: 'helyi-' + it.link.slice(-40) }], 4 * 3600);
+            }
+          } catch (e) { logErr('Helyi hírek: ' + e.message); }
+        }
+        // napindító reggel 7:00 és 9:00 között, készülékenként naponta egyszer
+        if (hm >= 7 * 60 && hm < 9 * 60) for (const d of devs) {
+          if (!d.s.morning) continue;
+          const key = 'morning-' + B.deviceId(d.c) + '-' + today; if (st.sent[key]) continue; st.sent[key] = nowMs;
+          const parts = [];
+          if (d.s.wx) { try { parts.push(await E7.dayWeather(d.s.wx)); } catch (e) {} }
+          const nd = nevnap && nevnap.days && nevnap.days[E5.bpParts(new Date()).key];
+          if (nd && nd.main.length) { const all = nd.main.concat(nd.other).map(E.fold), who = d.s.names.filter((n) => all.includes(E.fold(n.split(/\s+/)[0]))); parts.push('🎂 ' + (who.length ? who.join(', ') + ' névnapja!' : 'Ma ' + nd.main.join(', ') + ' névnapja')); }
+          if (sport) { const ev = Object.values(sport.leagues || {}).flatMap((L) => L.events).filter((e) => e.state === 'pre' && E.bpDate(new Date(e.t)) === today && E.hit(e.home + ' ' + e.away + ' ' + e.homeFull + ' ' + e.awayFull, E.teamWords(d.s.sport.teams))); if (ev[0]) parts.push('⚽ ' + new Date(ev[0].t).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' }) + ' ' + ev[0].home + '–' + ev[0].away); if (sport.f1 && sport.f1.next && E.bpDate(new Date(sport.f1.next.t)) === today && d.s.sport.f1) parts.push('🏎️ ' + sport.f1.next.name + ' ' + new Date(sport.f1.next.t).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })); }
+          if (E.MNB_DATES.includes(today)) parts.push('🏦 Ma 14:00 MNB-kamatdöntés');
+          const eur = quotes && quotes.find((x) => x.name === 'EUR/HUF'); if (eur) parts.push('💶 ' + eur.price.toFixed(1).replace('.', ',') + ' Ft');
+          const tr = (traffic || []).filter((x) => Date.now() - Date.parse(x.t) < 3 * 3600e3 && E.hit(x.title, d.s.traffic.words)); if (tr.length) parts.push('🚗 ' + tr[0].title.slice(0, 60));
+          if (!parts.length) continue;
+          await sendPushDevice(d.c, [{ title: '☀️ Jó reggelt! Ma ' + new Date().toLocaleDateString('hu-HU', { timeZone: 'Europe/Budapest', weekday: 'long', month: 'long', day: 'numeric' }), body: parts.join(' · '), url: APP, tag: 'morning-' + today }], 4 * 3600);
+        }
+      }
+
       // tőzsdezárás-összegzés hétköznap 17:10 és 17:59 között (egyszer naponta)
       const bp = bpNow();
       if (quotes && !['Sat', 'Sun'].includes(bp.dow) && bp.h === 17 && bp.m >= 10 && st.times.closeDay !== bp.date) {
@@ -477,6 +518,7 @@ const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2).replace('.', ',') + '%';
       if (magyar) files['magyarazat.json'] = { updated: now, items: magyar };
       if (tv) files['tv.json'] = { updated: now, ...tv };
       if (lakas) files['lakas.json'] = { updated: now, ...lakas };
+      if (helyi) files['helyi.json'] = { updated: now, items: helyi };
       if (STATUS.pushOk) st.pushOk = STATUS.pushOk;
       files['allapot.json'] = { updated: now, stateOk: !firstRun0, devs: Object.fromEntries(cfgs.map((c) => [B.deviceId(c), { ...(st.dev[B.deviceId(c)] || {}), ...(c._refreshed ? { refreshed: c._refreshed } : {}) }])), lastRound: lastRound, pushErr: STATUS.pushErr || (Object.values(st.dev).map((d) => d.err).filter(Boolean).sort((a, b) => b.t - a.t)[0] || null), pushOk: STATUS.pushOk || st.pushOk || null, summary: st.sumLog || null, runStart: new Date(t0).toISOString(), round, feeds: STATUS.feeds, quotes: STATUS.quotes, push: st.push, devices: cfgs.length, synced: [...settings.values()].filter((x) => x._synced).length, errors: ERRORS,
         data: { hirek: latest.length, arfolyam: quotes ? quotes.length : 0, grafikon: charts ? Object.keys(charts).length : 0, naptar: calendar ? calendar.length : 0, mutatok: macro ? macro.length : 0, kutatasok: polls ? polls.polls.length : 0 } };
